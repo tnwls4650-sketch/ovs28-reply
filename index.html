@@ -186,7 +186,8 @@ textarea{min-height:84px;resize:vertical}
 .login .hero{max-width:1180px;margin:0 auto;padding:12px 22px 70px;position:relative;z-index:1}
 .login .hero h1{font:700 clamp(28px,4.2vw,44px)/1.2 var(--title);margin:8px 0 10px}
 .login .hero h1 em{font-style:normal;color:var(--gold)}
-.login .hero p{margin:0;color:#c9d1e6;max-width:520px}
+.ci{margin-left:auto;background:#fff;border-radius:10px;padding:7px 12px;display:flex;align-items:center}
+.ci img{height:20px;width:auto;display:block}
 .login .box{max-width:440px;width:calc(100% - 32px);margin:-46px auto 40px;position:relative;z-index:2}
 .login .box .card{padding:26px}
 .login .fg{margin-bottom:14px}
@@ -381,10 +382,9 @@ function band(right){
 
 function renderLogin(msg){
   app.innerHTML = `<div class="login">
-    <div>${band()}<div class="band" style="margin-top:-1px"><div class="hero">
+    <div>${band('<span class="ci"><img src="img/ci_en.png" alt="ORION"></span>')}<div class="band" style="margin-top:-1px"><div class="hero">
       <div class="kick" style="color:var(--gold)">12.21 – 12.29</div>
       <h1>입사를 축하해요!<br><em>입문교육</em>에서 만나요</h1>
-      <p>교육 일정과 장소를 확인하고, 참석 여부·거주지·자기소개를 보내 주세요.</p>
     </div></div></div>
     <div class="box"><form class="card" id="lf" autocomplete="on">
       <h2 class="h" style="margin:0 0 4px;font-size:20px">로그인</h2>
