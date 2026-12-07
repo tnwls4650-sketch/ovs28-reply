@@ -104,7 +104,7 @@ main{min-width:0;display:flex;flex-direction:column;gap:18px}
 .blk span{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .blk.vip{border:1.5px solid #aebbe0}
 .exec{background:var(--t-exec)}.vip{background:var(--t-vip)}.vc{background:var(--t-vc)}.ext{background:var(--t-ext)}.field{background:var(--t-field)}.hr{background:var(--t-hr)}.meal{background:var(--t-meal)}.move{background:var(--t-move)}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:12px;color:var(--muted);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 14px;margin-top:14px;font-size:12px;color:var(--muted);font-weight:600}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.06)}
 
 /* 시간표 (앱): 날짜 칩 + 하루 타임라인 */
@@ -137,6 +137,15 @@ a.place:hover{border-color:var(--gold);box-shadow:var(--shadow)}
 .fg>label,.fg>.lab{font-weight:700;font-size:14.5px}
 .fg .help{font-size:12.5px;color:var(--muted);margin-top:-4px}
 .req{color:var(--warn);margin-left:3px}
+.form>.fg>.lab::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--gold);margin-right:8px;vertical-align:2px}
+.bl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
+.bl li{position:relative;padding-left:12px}
+.bl li::before{content:"·";position:absolute;left:2px;font-weight:800}
+.bl ol{margin:4px 0 0;padding-left:20px}
+.bl ol li{padding-left:2px}.bl ol li::before{content:none}
+.faq{display:flex;flex-direction:column;gap:14px;font-size:14px}
+.faq dt{font-weight:700}.faq dt b,.faq dd b{color:var(--amber);margin-right:6px}
+.faq dd{margin:4px 0 0;color:var(--muted)}
 .choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .choice.three{grid-template-columns:repeat(3,1fr)}
 .opt small{display:block;font-weight:600;font-size:12px;color:var(--muted)}
@@ -333,7 +342,7 @@ const ERR = {
   wrong: '이름이나 번호가 맞지 않아요. 다시 확인해 주세요.',
   locked: '여러 번 틀려서 10분 동안 잠겼어요. 잠시 후 다시 해 주세요.',
   auth: '로그인이 끝났어요. 다시 로그인해 주세요.',
-  deadline_passed: '회신 마감이 지났어요. 수정이 필요하면 단체 카톡방에 남겨 주세요.',
+  deadline_passed: '사전제출 마감이 지났어요. 수정이 필요하면 단체 카톡방에 남겨 주세요.',
   need_attend: '참석 여부를 골라 주세요.', need_reason: '불참 일정과 사유를 적어 주세요.',
   need_absence: '불참사유서 파일을 올려 주세요.', need_lodge: '숙소 지원이 필요한지 골라 주세요.', need_lodge_days: '숙소가 필요한 날짜를 하나 이상 골라 주세요.',
   need_home: '거주지를 검색해서 골라 주세요.', need_file: '자기소개 파일을 올려 주세요.',
@@ -466,13 +475,13 @@ function submitted(){ return !!(S.me && S.me.attend); }
 function closed(){ const n = dDay(DEADLINE()); return n != null && n < 0; }
 
 function renderMain(){
-  const tabs = [['info','📅','교육 안내'],['reply','✍️','회신하기'],['ask','💬','문의']];
+  const tabs = [['info','📅','교육 안내'],['reply','✍️','사전제출'],['ask','💬','문의']];
   const badge = submitted() ? '<span class="badge ok">완료</span>' : '<span class="badge">미제출</span>';
   const start = dDay(dayISO(SC.days[0]));
   app.innerHTML = band(`<div class="who"><span class="chip">${esc(S.me.name)} 님</span><button class="ghost" id="lo">로그아웃</button></div>`) +
   `<div class="shell">
     <nav class="side" aria-label="메뉴">${tabs.map(t => `<button class="nav${S.tab === t[0] ? ' on' : ''}" data-tab="${t[0]}"><span class="ic">${t[1]}</span>${t[2]}${t[0] === 'reply' ? badge : ''}</button>`).join('')}
-      <div class="dd">교육 시작까지<b>${start > 0 ? 'D-' + start : start === 0 ? '오늘 시작!' : '진행 중'}</b>회신 마감 ${esc(fmtDate(DEADLINE()))}</div>
+      <div class="dd">교육 시작까지<b>${start > 0 ? 'D-' + start : start === 0 ? '오늘 시작!' : '진행 중'}</b>사전제출 마감 ${esc(fmtDate(DEADLINE()))}</div>
     </nav>
     <main id="view"></main>
   </div>
@@ -492,7 +501,7 @@ function viewInfo(v){
     ${S.config.notice ? `<div class="notice"><span>📌</span><span>${esc(S.config.notice)}</span></div>` : ''}
     <section class="card hello">
       <div><div class="kick">Welcome</div><p class="big">${esc(S.me.name)} 님, 반가워요!</p>
-        <p>6일 동안 회사를 이해하고 동기들과 가까워지는 시간이에요.<br>아래 일정과 장소를 확인한 뒤 <b style="color:var(--ink)">회신하기</b>를 꼭 눌러 주세요.</p></div>
+        <ul class="bl"><li>6일간 회사 이해 및 동기 교류 시간</li><li>일정·장소 확인 후 <b style="color:var(--ink)">사전제출</b> 필수 (12/16(수)까지)</li></ul></div>
     </section>
     <section class="card"><div class="kick">First day</div><h2 style="margin-bottom:14px">첫날 안내</h2>
       <dl class="check">
@@ -507,7 +516,7 @@ function viewInfo(v){
       <div class="daychips" role="tablist">${SC.days.map((d, i) => `<button class="dchip${i === S.day ? ' on' : ''}" data-day="${i}" role="tab" aria-selected="${i === S.day}"><small>${esc(d.w)}</small><b>${esc(d.d)}</b><small>${esc(d.p)}</small></button>`).join('')}</div>
       <div class="daylist">${dayList(S.day)}</div>
     </section>
-    <section class="card"><div class="kick">Place</div><h2>교육 장소</h2><p class="sub">카드를 누르면 지도에서 위치를 볼 수 있어요.</p>
+    <section class="card"><div class="kick">Place</div><h2>교육 장소</h2><ul class="bl sub" style="margin:4px 0 14px"><li>카드 클릭 시 지도에서 위치 확인</li></ul>
       <div class="places">${places()}</div></section>
   </div>`;
   v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = +b.dataset.day; viewInfo(v); });
@@ -553,57 +562,58 @@ function places(){
   }).join('');
 }
 
-/* 회신하기 */
+/* 사전제출 */
 function viewReply(v){
   const me = S.me, lock = closed();
   if(!S.draft) S.draft = { attend: me.attend || '', reason: me.reason || '', home: me.home || null, file: null, absence: null, lodge: me.lodge || '', lodgeDays: (me.lodgeDays || []).slice() };
-  const D = S.draft, dl = dDay(DEADLINE()), due = fmtDate(DEADLINE());
+  const D = S.draft, due = fmtDate(DEADLINE());
   const absent = D.attend === 'P' || D.attend === 'N', comes = D.attend !== 'N';
   const dis = lock ? 'disabled' : '';
   const opt = (k, label, sub) => `<button type="button" class="opt${D.attend === k ? ' on' : ''}" data-att="${k}" role="radio" aria-checked="${D.attend === k}" ${dis}><span class="dot"></span><span>${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
-  const drop = (id, cur, nowName) => `${nowName && !cur ? `<div class="file-now">📎 올린 파일: ${esc(nowName)}</div>` : ''}
+  const drop = (id, cur, nowName) => `${nowName && !cur ? `<div class="file-now">📎 제출 파일: ${esc(nowName)}</div>` : ''}
         <label class="drop" data-drop="${id}" ${lock ? 'hidden' : ''}><input type="file" hidden>
-          ${cur ? `<b>📄 ${esc(cur.name)}</b><br><span>${sizeText(cur)} · 다른 파일로 바꾸려면 다시 누르세요</span>` : `<b>${nowName ? '다른 파일로 바꾸기' : '파일 고르기'}</b><br><span>여기를 누르거나 파일을 끌어다 놓으세요 (10MB 이하)</span>`}
+          ${cur ? `<b>📄 ${esc(cur.name)}</b><br><span>${sizeText(cur)} · 다시 누르면 변경</span>` : `<b>${nowName ? '파일 변경' : '파일 선택'}</b><br><span>클릭 또는 끌어다 놓기 (10MB 이하)</span>`}
         </label>`;
   v.innerHTML = `<div class="view">
     ${submitted()
-      ? `<div class="status ok"><span class="ic">✅</span><div>회신을 보냈어요<small>${esc(me.submittedAt)} 제출 · ${lock ? '마감되어 수정할 수 없어요' : `${esc(due)}까지 언제든 고칠 수 있어요`}</small></div></div>`
-      : `<div class="status wait"><span class="ic">⏳</span><div>모든 회신은 ${esc(due)}까지 꼭 보내 주세요<small>마감까지 ${dLabel(dl)}</small></div></div>`}
-    <section class="card"><div class="kick">Reply</div><h2>회신하기</h2><p class="sub">내가 보낸 내용은 나와 교육 담당자만 볼 수 있어요. <b style="color:var(--warn)">${esc(due)}까지 반드시 회신해 주세요.</b></p>
+      ? `<div class="status ok"><span class="ic">✅</span><div>제출 완료<small>${esc(me.submittedAt)} 제출 · ${lock ? '마감 · 수정 불가' : `${esc(due)}까지 수정 가능`}</small></div></div>`
+      : `<div class="status wait"><span class="ic">⏳</span><div>미제출 · ${esc(due)}까지 제출 필수</div></div>`}
+    <section class="card"><div class="kick">Submit</div><h2>사전제출</h2>
+    <ul class="bl sub" style="margin:4px 0 18px"><li>본인·교육 담당자만 열람 가능</li><li><b style="color:var(--warn)">${esc(due)}까지 제출 필수</b></li></ul>
     <form class="form" id="rf">
       <div class="fg"><span class="lab">교육 참석 여부<span class="req">*</span></span>
-        <div class="choice three" role="radiogroup">${opt('Y', '참석할게요')}${opt('P', '부분 불참', '일부 일정만 참석')}${opt('N', '전체 불참', '교육 전체 불참')}</div>
+        <div class="choice three" role="radiogroup">${opt('Y', '참석')}${opt('P', '부분 불참', '일부 일정만 참석')}${opt('N', '전체 불참', '교육 전체 불참')}</div>
         ${absent ? `<div class="subbox">
-          <div class="help" style="margin:0">전체 또는 부분 불참이어도 <b>불참사유서</b>를 꼭 내야 해요. 양식을 내려받아 작성한 뒤 올려 주세요 (PDF·워드·사진 모두 괜찮아요).</div>
+          <ul class="bl help" style="margin:0"><li>전체·부분 불참 시 <b>불참사유서 제출 필수</b></li><li>양식 작성 후 파일 첨부 (PDF·워드·사진 가능)</li></ul>
           <a class="dl" href="${FORM_URL}" download>📄 불참사유서 양식 내려받기 (워드)</a>
-          <textarea id="reason" placeholder="불참 일정과 사유를 간단히 적어 주세요 (예: 12/24 병원 진료)" ${dis}>${esc(D.reason)}</textarea>
+          <textarea id="reason" placeholder="불참 일정·사유 (예: 12/24 병원 진료)" ${dis}>${esc(D.reason)}</textarea>
           ${drop('absence', D.absence, me.absenceName)}
         </div>` : ''}
       </div>
       ${comes ? `
       <div class="fg"><span class="lab">거주지<span class="req">*</span></span>
-        <div class="help">12/24 영업동승 때 집에서 가까운 영업소로 배치하려고 받아요. 상세 주소는 저장하지 않고 <b>동</b>까지만 저장해요.</div>
-        <div class="addr"><div class="val${D.home ? ' set' : ''}" id="hv">${D.home ? '📍 ' + esc(homeText(D.home)) : '아직 고르지 않았어요'}</div><button type="button" class="btn" id="hs" ${dis}>🔍 주소 검색</button></div>
+        <ul class="bl help"><li>12/24(목) 거주지 기반 영업소 배정 예정 (상세 주소가 아닌 <b>동</b>까지만 저장)</li></ul>
+        <div class="addr"><div class="val${D.home ? ' set' : ''}" id="hv">${D.home ? '📍 ' + esc(homeText(D.home)) : '미선택'}</div><button type="button" class="btn" id="hs" ${dis}>🔍 주소 검색</button></div>
       </div>
       <div class="fg"><span class="lab">숙소 지원<span class="req">*</span></span>
-        <div class="help">지금 지방에 살아서 숙소가 필요하면 신청해 주세요. 숙소는 <b>양재 쪽</b>으로 지원할 예정이라, 숙소를 지원받는 사람은 12/24 영업동승 <b>영업소도 숙소 근처로 배정</b>돼요.</div>
+        <ul class="bl help"><li>경기·인천 외 지역 거주 시 <b>양재 인근 숙소</b> 지원 예정 (영종도는 지원)</li><li>숙소 지원 시 12/24(목) 영업동승 영업소도 <b>숙소 인근</b>으로 배정</li></ul>
         <div class="choice" role="radiogroup">
-          <button type="button" class="opt${D.lodge === 'Y' ? ' on' : ''}" data-lodge="Y" role="radio" aria-checked="${D.lodge === 'Y'}" ${dis}><span class="dot"></span>필요해요</button>
-          <button type="button" class="opt${D.lodge === 'N' ? ' on' : ''}" data-lodge="N" role="radio" aria-checked="${D.lodge === 'N'}" ${dis}><span class="dot"></span>필요 없어요</button>
+          <button type="button" class="opt${D.lodge === 'Y' ? ' on' : ''}" data-lodge="Y" role="radio" aria-checked="${D.lodge === 'Y'}" ${dis}><span class="dot"></span>필요</button>
+          <button type="button" class="opt${D.lodge === 'N' ? ' on' : ''}" data-lodge="N" role="radio" aria-checked="${D.lodge === 'N'}" ${dis}><span class="dot"></span>불필요</button>
         </div>
-        ${D.lodge === 'Y' ? `<div class="subbox"><div class="help" style="margin:0">숙소가 필요한 날짜를 모두 골라 주세요.</div>
+        ${D.lodge === 'Y' ? `<div class="subbox"><ul class="bl help" style="margin:0"><li>필요한 날짜 모두 선택</li></ul>
           <div class="days">${SC.lodgeDays.map(x => `<label class="day${D.lodgeDays.indexOf(x[0]) >= 0 ? ' on' : ''}"><input type="checkbox" data-ld="${x[0]}" ${D.lodgeDays.indexOf(x[0]) >= 0 ? 'checked' : ''} ${dis}>${x[0]}(${x[1]})</label>`).join('')}</div></div>` : ''}
       </div>
       <div class="fg"><span class="lab">자기소개 파일<span class="req">*</span></span>
-        <div class="guide">본인을 가장 잘 나타낼 수 있는 소개서를 만들어 <b>${esc(due)}까지</b> 제출해 주세요.
-          <div style="margin-top:6px">· 양식·내용 자유 / 분량 제한 없음 (<b>10분 이내 발표</b>)</div>
-          <div>· 예시</div>
-          <ol><li>나를 나타내는 키워드, 이미지(사진)</li><li>강점, 요즘 관심사, 요즘 나를 행복하게 하는 것</li><li>성장 그래프</li><li>리얼 이력서: 지금까지 배운 스킬, 특이한 경험, 숨은 능력 등</li></ol>
-        </div>
+        <div class="guide"><ul class="bl">
+          <li>본인을 가장 잘 나타낼 수 있는 소개서</li>
+          <li>양식·내용 자유 / 분량 제한 없음 (<b>10분 이내 발표</b>)</li>
+          <li>예시<ol><li>나를 나타내는 키워드, 이미지(사진)</li><li>강점, 요즘 관심사, 요즘 나를 행복하게 하는 것</li><li>성장 그래프</li><li>리얼 이력서: 지금까지 배운 스킬, 특이한 경험, 숨은 능력 등</li></ol></li>
+        </ul></div>
         ${drop('file', D.file, me.fileName)}
       </div>` : ''}
       <div class="err" id="re"></div>
-      <button class="btn gold big" id="rb" type="submit" ${dis}>${lock ? '마감됐어요' : submitted() ? '고친 내용 보내기' : '회신 보내기'}</button>
+      <button class="btn gold big" id="rb" type="submit" ${dis}>${lock ? '마감' : submitted() ? '수정 제출하기' : '제출하기'}</button>
     </form></section></div>`;
   if(lock) return;
   const keep = () => { const r = $('#reason'); if(r) D.reason = r.value; };
@@ -632,17 +642,17 @@ function viewReply(v){
       : comes && D.lodge === 'Y' && !D.lodgeDays.length ? 'need_lodge_days'
       : comes && !D.file && !me.fileName ? 'need_file' : '';
     if(need){ err.textContent = ERR[need]; return; }
-    btn.disabled = true; btn.textContent = D.file || D.absence ? '파일 올리는 중…' : '보내는 중…';
+    btn.disabled = true; btn.textContent = D.file || D.absence ? '파일 올리는 중…' : '제출 중…';
     const pack = async f => f ? { name: f.name, mime: f.type || 'application/octet-stream', b64: await toB64(f) } : null;
     let file = null, absence = null;
     try{ file = comes ? await pack(D.file) : null; absence = absent ? await pack(D.absence) : null; }
-    catch(x){ err.textContent = '파일을 읽지 못했어요. 다시 골라 주세요.'; btn.disabled = false; btn.textContent = '회신 보내기'; return; }
+    catch(x){ err.textContent = '파일을 읽지 못했어요. 다시 골라 주세요.'; btn.disabled = false; btn.textContent = '제출하기'; return; }
     const r = await api('submit', { token: S.token, attend: D.attend, reason: absent ? D.reason : '', home: comes ? D.home : null, lodge: comes ? D.lodge : '', lodgeDays: comes && D.lodge === 'Y' ? D.lodgeDays : [], file, absence });
     if(!r.ok){
       if(r.error === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.draft = null; renderLogin(ERR.auth); return; }
-      err.textContent = errText(r.error); btn.disabled = false; btn.textContent = '다시 보내기'; return;
+      err.textContent = errText(r.error); btn.disabled = false; btn.textContent = '다시 제출하기'; return;
     }
-    S.me = r.me; S.draft = null; toast('회신을 보냈어요. 고마워요!'); renderMain();
+    S.me = r.me; S.draft = null; toast('제출 완료'); renderMain();
   };
 }
 const toB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(f); });
@@ -667,19 +677,20 @@ function loadPostcode(){
 
 /* 문의 */
 function viewAsk(v){
-  const k = /^https?:\/\//i.test(S.config.kakaoUrl || '') ? S.config.kakaoUrl : '';
-  v.innerHTML = `<div class="view"><section class="card"><div class="kick">Contact</div><h2>궁금한 게 있으면</h2><p class="sub">교육 일정·준비물·회신 관련 문의는 단체 카톡방에 남겨 주세요. 동기들도 같은 궁금증이 있을 거예요.</p>
+  const k = /^https?:\/\//i.test(S.config.kakaoUrl || '') ? S.config.kakaoUrl : 'https://open.kakao.com/o/ga2JMo0i';
+  v.innerHTML = `<div class="view"><section class="card"><div class="kick">Contact</div><h2>문의</h2>
+    <ul class="bl sub" style="margin:4px 0 16px"><li>교육 일정·준비물·사전제출 관련 문의는 단체 카톡방으로</li></ul>
     <div class="talk"><div class="bubble">💬</div><div>
       ${k ? `<a class="btn kakao big" href="${esc(k)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">단체 카톡방 들어가기</a>`
-          : '<div class="status wait" style="font-size:14px">카톡방 링크는 곧 열려요.</div>'}
+          : '<div class="status wait" style="font-size:14px">카톡방 링크 준비 중</div>'}
     </div></div></section>
-    <section class="card"><h2>자주 묻는 것</h2><p class="sub" style="margin-bottom:8px">회신과 관련해 자주 묻는 것을 모았어요.</p>
-      <div style="display:flex;flex-direction:column;gap:12px;font-size:14px">
-        <div><b>회신을 고칠 수 있나요?</b><br><span style="color:var(--muted)">12/16(수) 마감 전까지는 몇 번이든 고칠 수 있어요. 가장 마지막에 보낸 내용으로 저장돼요.</span></div>
-        <div><b>하루만 빠져도 사유서를 내야 하나요?</b><br><span style="color:var(--muted)">네, 부분 불참도 불참사유서를 꼭 내야 해요. 회신하기에서 양식을 내려받을 수 있어요.</span></div>
-        <div><b>거주지는 왜 받나요?</b><br><span style="color:var(--muted)">12/24 영업동승 날 집에서 가까운 영업소로 바로 출근하도록 배치하려고요. 동까지만 저장해요.</span></div>
-        <div><b>로그인이 잠겼어요.</b><br><span style="color:var(--muted)">번호를 5번 틀리면 10분 동안 잠겨요. 잠시 후 다시 해 보시고, 그래도 안 되면 카톡방에 알려 주세요.</span></div>
-      </div></section></div>`;
+    <section class="card"><h2 style="margin-bottom:14px">FAQ</h2>
+      <dl class="faq">
+        <div><dt><b>Q.</b>제출한 내용을 수정할 수 있나요?</dt><dd><b>A.</b>12/16(수) 마감 전까지 수정 가능 (마지막 제출 내용으로 저장)</dd></div>
+        <div><dt><b>Q.</b>하루만 불참해도 불참사유서를 내야 하나요?</dt><dd><b>A.</b>부분 불참도 불참사유서 제출 필수 (사전제출 탭에서 양식 다운로드)</dd></div>
+        <div><dt><b>Q.</b>거주지는 왜 받나요?</dt><dd><b>A.</b>12/24(목) 영업동승 시 거주지 인근 영업소 배정용 (동까지만 저장)</dd></div>
+        <div><dt><b>Q.</b>숙소는 누가 지원받나요?</dt><dd><b>A.</b>경기·인천 외 지역 거주자 대상, 양재 인근 숙소 지원 예정 (영종도는 지원)</dd></div>
+      </dl></section></div>`;
 }
 
 /* ═════════════ 관리자 ═════════════ */
