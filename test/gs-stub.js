@@ -1,0 +1,53 @@
+// Apps Script 전역을 메모리로 흉내 내고 Code.gs를 불러온다.
+const fs = require('fs'), vm = require('vm'), path = require('path');
+function makeSheet(name){
+  const sh = { name, data: [], fmt: {} };
+  const ensure = (r, c) => { while (sh.data.length < r) sh.data.push([]); const row = sh.data[r-1]; while (row.length < c) row.push(''); };
+  sh.getLastRow = () => sh.data.length;
+  sh.getDataRange = () => ({ getValues: () => sh.data.map(r => r.slice()) });
+  sh.appendRow = row => { sh.data.push(row.map(v => (typeof v === 'string' && /^\d+$/.test(v) && !sh.fmt.text) ? Number(v) : v)); };
+  sh.setFrozenRows = () => sh;
+  sh.getRange = (r, c, nr = 1, nc = 1) => ({
+    setValues(vals){ vals.forEach((row, i) => row.forEach((v, j) => { ensure(r+i, c+j);
+      const isText = (sh.fmt[c+j] === '@') || (typeof v === 'string' && v.startsWith("'"));
+      let val = typeof v === 'string' && v.startsWith("'") ? v.slice(1) : v;
+      if (!isText && typeof val === 'string' && /^\d+$/.test(val)) val = Number(val);   // 시트처럼 숫자로 바꿈
+      sh.data[r+i-1][c+j-1] = val; })); return this; },
+    setValue(v){ return this.setValues([[v]]); },
+    clearContent(){ for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++){ ensure(r+i, c+j); sh.data[r+i-1][c+j-1] = ''; } return this; },
+    setNumberFormat(f){ for (let j = 0; j < nc; j++) sh.fmt[c+j] = f; return this; }
+  });
+  sh.deleteRows = (r, n) => { sh.data.splice(r-1, n); };
+  return sh;
+}
+function load(opts = {}){
+  const sheets = {};
+  const ss = { getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = makeSheet(n)), getUrl: () => 'https://sheet' };
+  const files = {}; let fid = 0;
+  const props = Object.assign({ ADMIN_PIN: '1357', SHEET_ID: 'S', FOLDER_ID: 'F' }, opts.props);
+  const cache = {}; let now = opts.now || Date.now();
+  const ctx = {
+    console,
+    SpreadsheetApp: { openById: () => ss, create: () => ss },
+    DriveApp: {
+      getFolderById: () => ({ createFile(blob){ const id = 'f' + (++fid); files[id] = { name: blob.name, trashed: false, size: blob.bytes.length };
+        return { getId: () => id, getUrl: () => 'https://drive/' + id, getName: () => blob.name }; } }),
+      getFileById: id => ({ setTrashed(t){ files[id].trashed = t; } }),
+      createFolder: () => ({ getId: () => 'F' })
+    },
+    Utilities: { getUuid: () => 'tok' + Math.random().toString(36).slice(2), base64Decode: s => Buffer.from(s, 'base64'),
+      newBlob: (bytes, mime, name) => ({ bytes, mime, name }) },
+    CacheService: { getScriptCache: () => ({ get: k => (cache[k] && cache[k].exp > now) ? cache[k].v : null,
+      put: (k, v, ttl) => { cache[k] = { v: String(v), exp: now + (ttl || 600) * 1000 }; }, remove: k => { delete cache[k]; } }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
+    LockService: { getScriptLock: () => ({ waitLock(){}, releaseLock(){} }) },
+    ContentService: { createTextOutput: s => ({ s, setMimeType(){ return this; } }), MimeType: { JSON: 'json' } },
+    Date: class extends Date { constructor(...a){ a.length ? super(...a) : super(now); } static now(){ return now; } }
+  };
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../apps-script/Code.gs'), 'utf8'), ctx);
+  const post = body => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(body) } }).s);
+  const get = () => JSON.parse(ctx.doGet({}).s);
+  return { post, get, sheets, files, props, advance: ms => { now += ms; } };
+}
+module.exports = { load };
