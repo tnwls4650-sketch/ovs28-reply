@@ -435,7 +435,7 @@ const S = { token: sessionStorage.getItem('ovs28-token'), me: null, config: {}, 
 
 function band(right){
   return `${PRACTICE ? '<div class="practice">연습 모드 · 저장소에 연결되지 않았어요 (이 브라우저에만 저장)</div>' : ''}
-  <div class="band"><div class="in"><div class="mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></div><div class="tt"><small>OVS 28기 신입사원</small><b>${esc(ADMIN ? '입문교육 회신 관리' : '입문교육 안내')}</b></div>${right || ''}</div></div>`;
+  <div class="band"><div class="in"><div class="mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></div><div class="tt"><small>OVS 28기 신입사원</small><b>${esc(ADMIN ? '입문교육 사전제출 관리' : '입문교육 안내')}</b></div>${right || ''}</div></div>`;
 }
 
 function renderLogin(msg){
@@ -737,7 +737,7 @@ function adminRender(){
   const D = A.data, rows = D.rows;
   const sub = rows.filter(r => r.attend), yes = rows.filter(r => r.attend === 'Y'), part = rows.filter(r => r.attend === 'P'), no = rows.filter(r => r.attend === 'N');
   const pend = rows.filter(r => !r.attend);
-  const tabs = [['status','회신 현황'],['roster','명단'],['config','안내 설정']];
+  const tabs = [['status','제출 현황'],['roster','명단'],['config','안내 설정']];
   app.innerHTML = `<div class="admin">${band(`<div class="who">${D.sheetUrl ? `<a class="ghost" href="${esc(D.sheetUrl)}" target="_blank" rel="noopener" style="text-decoration:none">시트 열기</a>` : ''}<button class="ghost" id="lo">나가기</button></div>`)}
   <div class="shell" style="grid-template-columns:1fr"><main>
     <div class="stats">
@@ -745,7 +745,7 @@ function adminRender(){
       <div class="stat"><small>참석</small><b>${yes.length}<i>명</i></b></div>
       <div class="stat"><small>부분 불참</small><b>${part.length}<i>명</i></b></div>
       <div class="stat"><small>전체 불참</small><b>${no.length}<i>명</i></b></div>
-      <div class="stat"><small>회신 마감</small><b style="font-size:20px">${esc(fmtDate(D.config.deadline || SC.deadline))} <i>${dLabel(dDay(D.config.deadline || SC.deadline))}</i></b></div>
+      <div class="stat"><small>제출 마감</small><b style="font-size:20px">${esc(fmtDate(D.config.deadline || SC.deadline))} <i>${dLabel(dDay(D.config.deadline || SC.deadline))}</i></b></div>
     </div>
     ${pend.length ? `<div class="card" style="padding:16px 18px"><b>아직 안 낸 사람 ${pend.length}명</b><div class="pending">${pend.map(r => `<span>${esc(r.name)}</span>`).join('')}</div></div>` : ''}
     <div class="subtabs">${tabs.map(t => `<button data-at="${t[0]}" class="${A.tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
@@ -773,7 +773,7 @@ function fileLink(r){ return linkOf(r.fileName, r.fileUrl); }
 function absLink(r){ return linkOf(r.absenceName, r.absenceUrl); }
 function adminStatus(v){
   const rows = A.data.rows;
-  v.innerHTML = `<section class="card"><div class="tools"><div><h2 class="h" style="margin:0;font-size:19px">회신 현황 · 영업소 배치</h2><div style="font-size:12.5px;color:var(--muted)">가까운 곳은 거주 동 중심에서 영업소까지 <b>직선거리</b>예요. 배치는 고르는 즉시 저장돼요.${A.geo ? ' · ' + esc(A.geo) : ''}</div></div>
+  v.innerHTML = `<section class="card"><div class="tools"><div><h2 class="h" style="margin:0;font-size:19px">제출 현황 · 영업소 배치</h2><div style="font-size:12.5px;color:var(--muted)">가까운 곳은 거주 동 중심에서 영업소까지 <b>직선거리</b>예요. 배치는 고르는 즉시 저장돼요.${A.geo ? ' · ' + esc(A.geo) : ''}</div></div>
     <div style="display:flex;gap:8px"><button class="btn" id="rf">새로고침</button><button class="btn gold" id="csv">엑셀(CSV) 받기</button></div></div>
     <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>이름</th><th>참석</th><th>거주지</th><th>숙소</th><th>자기소개</th><th>불참사유서</th><th>가까운 1팀 영업소</th><th>가까운 2팀 거점</th><th>배치</th><th>제출</th></tr></thead><tbody>
     ${rows.map((r, i) => `<tr><td><b>${esc(r.name)}</b></td><td>${attendPill(r)}${r.reason ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;max-width:160px">${esc(r.reason)}</div>` : ''}</td>
@@ -802,7 +802,7 @@ function csv(){
   const text = '﻿' + lines.map(l => l.map(core.csvCell).join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
-  a.download = `OVS28기_회신현황_${todayISO()}.csv`; a.click();
+  a.download = `OVS28기_사전제출현황_${todayISO()}.csv`; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 // 좌표가 없는 동만 OpenStreetMap에서 찾아 저장 (동 이름만 보냄, 1초 간격)
@@ -852,7 +852,7 @@ function adminRoster(v){
 }
 function adminConfig(v){
   const C = A.data.config;
-  const F = [['deadline','회신 마감일','date',''],['kakaoUrl','단체 카톡방 링크','url','https://open.kakao.com/o/...'],['notice','맨 위 공지 (비우면 숨김)','text','예: 준비물이 바뀌었어요']];
+  const F = [['deadline','제출 마감일','date',''],['kakaoUrl','단체 카톡방 링크','url','https://open.kakao.com/o/...'],['notice','맨 위 공지 (비우면 숨김)','text','예: 준비물이 바뀌었어요']];
   v.innerHTML = `<section class="card"><h2>안내 설정</h2><p class="sub">대상자 화면에 바로 보여요.</p><form class="form" id="cf" style="gap:16px">
     <div class="grid2">${F.map(f => `<div class="fg"><label for="c-${f[0]}">${f[1]}</label><input id="c-${f[0]}" type="${f[2]}" value="${esc(C[f[0]] || '')}" placeholder="${esc(f[3])}"></div>`).join('')}</div>
     <div style="display:flex;gap:12px;align-items:center"><button class="btn gold">저장</button><span class="saved" id="cs"></span></div></form></section>`;
@@ -867,7 +867,7 @@ function adminConfig(v){
 
 /* ───────── 시작 ───────── */
 (async () => {
-  if(ADMIN){ document.title = 'OVS 28기 회신 관리'; if(A.pin) adminLoad(); else adminLogin(); return; }
+  if(ADMIN){ document.title = 'OVS 28기 사전제출 관리'; if(A.pin) adminLoad(); else adminLogin(); return; }
   if(S.token){
     const r = await api('mine', { token: S.token });
     if(r.ok){ S.me = r.me; S.config = r.config || {}; renderMain(); return; }
