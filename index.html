@@ -72,8 +72,8 @@ main{min-width:0;display:flex;flex-direction:column;gap:18px}
 .kick{font:600 12px var(--geo);color:var(--amber);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
 
 /* 안내: 인사 + 요약 */
-.hello{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
-.hello .big{font:700 26px/1.3 var(--title);margin:0 0 8px}
+.hello{display:block}
+.hello .big{font:700 26px/1.3 var(--title);margin:0 0 8px;color:var(--ink)}
 .hello p{margin:0;color:var(--muted)}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fact{border:1px solid var(--line);border-radius:14px;padding:12px 14px}
@@ -84,18 +84,24 @@ main{min-width:0;display:flex;flex-direction:column;gap:18px}
 
 /* 시간표 (웹) */
 .tt-wrap{overflow-x:auto;margin:0 -4px;padding:0 4px}
-.tt{display:grid;grid-template-columns:64px repeat(var(--days),minmax(120px,1fr));grid-template-rows:auto auto;grid-auto-rows:26px;min-width:820px;position:relative}
-.tt .dh{grid-row:1/3;padding:8px 6px 10px;margin-bottom:6px;text-align:center;border-bottom:2px solid var(--ink);display:flex;flex-direction:column;justify-content:flex-end}
-.tt .dh b{font:600 16px var(--geo)}
-.tt .dh .pl{display:inline-block;margin:0 auto 4px;font-size:11px;font-weight:800;color:var(--amber);background:var(--gold-soft);border-radius:999px;padding:1px 8px}
-.tt .tl{grid-column:1;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;padding-right:8px;text-align:right;transform:translateY(-7px)}
-.tt .ln{grid-column:2/-1;border-top:1px solid var(--line2);pointer-events:none}
-.blk{margin:2px 3px;border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;font-size:13px;line-height:1.3;border:1px solid rgba(19,33,63,.05);z-index:1}
+.tth,.ttb{display:grid;grid-template-columns:60px repeat(var(--days),minmax(96px,1fr));min-width:640px}
+.tth{border-bottom:2px solid var(--ink);padding-bottom:10px;row-gap:6px}
+.tth .pl{grid-row:1;text-align:center}
+.tth .pl span{display:inline-block;font-size:12px;font-weight:800;color:var(--amber);background:var(--gold-soft);border-radius:999px;padding:2px 12px}
+.tth .dt{grid-row:2;text-align:center;font-size:16px;font-weight:700}
+.ttb{position:relative;margin:12px 0 14px}
+.ttb .axis{position:relative}
+.ttb .axis span{position:absolute;right:10px;transform:translateY(-50%);font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;line-height:1}
+.ttb .lines{position:absolute;left:60px;right:0;top:0;bottom:0;pointer-events:none}
+.ttb .lines i{position:absolute;left:0;right:0;border-top:1px solid var(--line2)}
+.ttb .col{position:relative;border-left:1px dashed var(--line2)}
+.ttb .blk{position:absolute;left:3px;right:3px;margin:0;align-items:center;justify-content:center;text-align:center;padding:2px 6px}
+.ttb .blk b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ttb .blk.tight{font-size:12px;border-radius:8px}
+.ttb .blk.tight b{-webkit-line-clamp:1}
+.blk{margin:2px 3px;border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;justify-content:center;overflow:hidden;font-size:13px;line-height:1.3;color:var(--ink);border:1px solid rgba(19,33,63,.05);z-index:1}
 .blk b{font-weight:700}
 .blk span{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
-.blk.meal,.blk.move{color:var(--muted)}
-.blk.short{flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;padding:2px 8px;font-size:12px;border-radius:8px}
-.blk.short b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .blk.vip{border:1.5px solid #aebbe0}
 .exec{background:var(--t-exec)}.vip{background:var(--t-vip)}.vc{background:var(--t-vc)}.ext{background:var(--t-ext)}.field{background:var(--t-field)}.hr{background:var(--t-hr)}.meal{background:var(--t-meal)}.move{background:var(--t-move)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:12px;color:var(--muted);font-weight:600}
@@ -487,16 +493,10 @@ function viewInfo(v){
     <section class="card hello">
       <div><div class="kick">Welcome</div><p class="big">${esc(S.me.name)} 님, 반가워요!</p>
         <p>6일 동안 회사를 이해하고 동기들과 가까워지는 시간이에요.<br>아래 일정과 장소를 확인한 뒤 <b style="color:var(--ink)">회신하기</b>를 꼭 눌러 주세요.</p></div>
-      <div class="facts">
-        <div class="fact gold"><small>교육 시작</small><b>${start > 0 ? 'D-' + start : start === 0 ? 'D-DAY' : '진행 중'}</b></div>
-        <div class="fact"><small>기간</small><b>12/21 – 12/29</b></div>
-        <div class="fact"><small>회신 마감</small><b>${esc(fmtDate(DEADLINE()))}까지</b></div>
-        <div class="fact"><small>내 회신</small><b style="color:${submitted() ? 'var(--ok)' : 'var(--warn)'}">${submitted() ? '보냈어요' : '아직이에요'}</b></div>
-      </div>
     </section>
-    <section class="card"><div class="kick">First day</div><h2>첫날 안내</h2><p class="sub">첫날 아침 모이는 곳과 챙길 것이에요.</p>
+    <section class="card"><div class="kick">First day</div><h2 style="margin-bottom:14px">첫날 안내</h2>
       <dl class="check">
-        <dt>집합</dt><dd><b>12월 21일(월) 07:50까지</b> · 본사 대회의실</dd>
+        <dt>집합</dt><dd><b>12월 21일(월) 07:50까지</b> · 본사 대회의실(4-2)</dd>
         <dt>복장</dt><dd>비즈니스 캐주얼<br><small>공식 일정 뒤에는 트레이닝복·운동화 착용 가능</small></dd>
         <dt>준비물</dt><dd>개인용품<br><small>취침용 의복, 세면도구 등 숙박에 필요한 물품</small></dd>
         <dt>현업 배치</dt><dd><b>12월 30일(수)</b></dd>
@@ -514,14 +514,27 @@ function viewInfo(v){
 }
 function ttGrid(){
   const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
-  const START = 8 * 60, END = Math.ceil(Math.max(18 * 60, ...SC.blocks.map(b => toMin(b.e))) / 60) * 60, row = m => (m - START) / 30 + 3;
-  let h = `<div class="tt" style="--days:${SC.days.length}"><div style="grid-row:1/3;grid-column:1;border-bottom:2px solid var(--ink)"></div>`;
-  SC.days.forEach((d, i) => { h += `<div class="dh" style="grid-column:${i + 2}"><span class="pl">${esc(d.p)}</span><b>${esc(d.d)}(${esc(d.w)})</b></div>`; });
-  for(let m = START; m < END; m += 60){ h += `<div class="tl" style="grid-row:${row(m)}${m === START ? ";transform:none" : ""}">${String(m / 60).padStart(2, '0')}:00</div><div class="ln" style="grid-row:${row(m)}"></div>`; }
-  SC.blocks.forEach(b => {
-    const s = Math.max(START, toMin(b.s)), e = Math.min(END, toMin(b.e)); if(e <= s) return;
-    const short = e - s < 60;
-    h += `<div class="blk ${b.type}${short ? ' short' : ''}" style="grid-column:${b.day + 2};grid-row:${row(s)}/${row(e)}" title="${esc(timeText(b))} ${esc(b.t)}"><b>${esc(b.t)}</b>${!short || b.open ? `<span>${esc(timeText(b))}</span>` : ''}</div>`;
+  const START = 8 * 60, END = Math.ceil(Math.max(18 * 60, ...SC.blocks.map(b => toMin(b.e))) / 60) * 60;
+  const HOUR = 60, px = m => (m - START) / 60 * HOUR, n = SC.days.length;
+  // 같은 장소가 이어지는 날은 장소 이름을 한 번만
+  const groups = [];
+  SC.days.forEach((d, i) => { const g = groups[groups.length - 1]; if(g && g.p === d.p) g.end = i; else groups.push({ p: d.p, start: i, end: i }); });
+  let h = `<div class="tth" style="--days:${n}">` +
+    groups.map(g => `<div class="pl" style="grid-column:${g.start + 2}/${g.end + 3}"><span>${esc(g.p)}</span></div>`).join('') +
+    SC.days.map((d, i) => `<div class="dt" style="grid-column:${i + 2}">${esc(d.d)}(${esc(d.w)})</div>`).join('') + '</div>';
+  h += `<div class="ttb" style="--days:${n};height:${px(END)}px"><div class="axis">`;
+  for(let m = START; m <= END; m += 60) h += `<span style="top:${px(m)}px">${String(m / 60).padStart(2, '0')}:00</span>`;
+  h += '</div><div class="lines">';
+  for(let m = START; m <= END; m += 60) h += `<i style="top:${px(m)}px"></i>`;
+  h += '</div>';
+  SC.days.forEach((d, i) => {
+    h += '<div class="col">';
+    SC.blocks.filter(b => b.day === i).forEach(b => {
+      const s = Math.max(START, toMin(b.s)), e = Math.min(END, toMin(b.e)); if(e <= s) return;
+      const top = px(s) + 2, ht = px(e) - px(s) - 4;
+      h += `<div class="blk ${b.type}${e - s < 60 ? ' tight' : ''}" style="top:${top}px;height:${ht}px" title="${esc(timeText(b))} ${esc(b.t)}"><b>${esc(b.t)}</b></div>`;
+    });
+    h += '</div>';
   });
   return h + '</div>';
 }
@@ -530,7 +543,7 @@ function dayList(i){
   const d = SC.days[i];
   const list = SC.blocks.filter(b => b.day === i).sort((a, b) => a.s.localeCompare(b.s));
   return `<div class="dayhead"><b>${esc(d.d)}(${esc(d.w)}) · ${esc(d.p)}</b></div>` +
-    list.map(b => `<div class="row"><time>${esc(b.s)}</time><div class="blk ${b.type}"><b>${esc(b.t)}</b><span>${esc(timeText(b))}</span></div></div>`).join('');
+    list.map(b => `<div class="row"><time>${esc(b.s)}</time><div class="blk ${b.type}"><b>${esc(b.t)}</b></div></div>`).join('');
 }
 function places(){
   const map = q => 'https://map.naver.com/p/search/' + encodeURIComponent(q);
