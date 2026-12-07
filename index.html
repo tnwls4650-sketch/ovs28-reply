@@ -84,10 +84,9 @@ main{min-width:0;display:flex;flex-direction:column;gap:18px}
 
 /* 시간표 (웹) */
 .tt-wrap{overflow-x:auto;margin:0 -4px;padding:0 4px}
-.tt{display:grid;grid-template-columns:64px repeat(var(--days),minmax(120px,1fr));grid-template-rows:auto auto;grid-auto-rows:22px;min-width:820px;position:relative}
+.tt{display:grid;grid-template-columns:64px repeat(var(--days),minmax(120px,1fr));grid-template-rows:auto auto;grid-auto-rows:26px;min-width:820px;position:relative}
 .tt .dh{grid-row:1/3;padding:8px 6px 10px;margin-bottom:6px;text-align:center;border-bottom:2px solid var(--ink);display:flex;flex-direction:column;justify-content:flex-end}
 .tt .dh b{font:600 16px var(--geo)}
-.tt .dh small{color:var(--muted);font-size:11.5px;font-weight:700}
 .tt .dh .pl{display:inline-block;margin:0 auto 4px;font-size:11px;font-weight:800;color:var(--amber);background:var(--gold-soft);border-radius:999px;padding:1px 8px}
 .tt .tl{grid-column:1;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;padding-right:8px;text-align:right;transform:translateY(-7px)}
 .tt .ln{grid-column:2/-1;border-top:1px solid var(--line2);pointer-events:none}
@@ -95,6 +94,8 @@ main{min-width:0;display:flex;flex-direction:column;gap:18px}
 .blk b{font-weight:700}
 .blk span{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .blk.meal,.blk.move{color:var(--muted)}
+.blk.short{flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;padding:2px 8px;font-size:12px;border-radius:8px}
+.blk.short b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .blk.vip{border:1.5px solid #aebbe0}
 .exec{background:var(--t-exec)}.vip{background:var(--t-vip)}.vc{background:var(--t-vc)}.ext{background:var(--t-ext)}.field{background:var(--t-field)}.hr{background:var(--t-hr)}.meal{background:var(--t-meal)}.move{background:var(--t-move)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:12px;color:var(--muted);font-weight:600}
@@ -117,11 +118,12 @@ main{min-width:0;display:flex;flex-direction:column;gap:18px}
 
 /* 장소 */
 .places{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
-.place{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.place{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px;color:inherit;text-decoration:none;background:#fff;transition:border-color .15s,box-shadow .15s}
+a.place:hover{border-color:var(--gold);box-shadow:var(--shadow)}
+.place .go{margin-top:auto;font-size:12.5px;font-weight:700;color:var(--amber)}
 .place .tag{align-self:flex-start;font-size:11.5px;font-weight:800;color:var(--amber);background:var(--gold-soft);border-radius:999px;padding:2px 9px}
 .place b{font:700 17px var(--title)}
 .place p{margin:0;font-size:13.5px;color:var(--muted)}
-.place a{font-size:13px;font-weight:700;text-decoration:none}
 
 /* 폼 */
 .form{display:flex;flex-direction:column;gap:22px}
@@ -130,6 +132,20 @@ main{min-width:0;display:flex;flex-direction:column;gap:18px}
 .fg .help{font-size:12.5px;color:var(--muted);margin-top:-4px}
 .req{color:var(--warn);margin-left:3px}
 .choice{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice.three{grid-template-columns:repeat(3,1fr)}
+.opt small{display:block;font-weight:600;font-size:12px;color:var(--muted)}
+.days{display:flex;flex-wrap:wrap;gap:8px}
+.day{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 14px;font-weight:700;display:flex;gap:8px;align-items:center}
+.day input{width:17px;height:17px;accent-color:var(--amber);margin:0}
+.day.on{border-color:var(--gold);background:var(--gold-soft)}
+.guide{background:#fafbfd;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13.5px;color:#3b4252}
+.guide ol{margin:6px 0 0;padding-left:20px}.guide li{margin:2px 0}
+.subbox{border-left:3px solid var(--gold);padding:4px 0 4px 14px;display:flex;flex-direction:column;gap:10px}
+.dl{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13.5px;text-decoration:none}
+.check{display:grid;grid-template-columns:96px 1fr;gap:10px 14px;font-size:14.5px}
+.check dt{font-weight:700;color:var(--muted);font-size:13px;padding-top:1px}
+.check dd{margin:0}
+.check dd small{color:var(--muted)}
 .opt{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:14px;text-align:left;display:flex;gap:10px;align-items:center;font-weight:700}
 .opt .dot{width:20px;height:20px;border-radius:50%;border:2px solid #c7ccd8;flex:none;display:grid;place-items:center}
 .opt.on{border-color:var(--gold);background:var(--gold-soft)}
@@ -190,7 +206,7 @@ textarea{min-height:84px;resize:vertical}
 .practice{background:var(--gold);color:var(--navy);text-align:center;font-size:12.5px;font-weight:800;padding:5px}
 
 /* ── 관리자 ── */
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
 .stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow)}
 .stat small{display:block;font-size:12px;color:var(--muted);font-weight:700}
 .stat b{font:600 26px var(--geo)}
@@ -202,7 +218,7 @@ textarea{min-height:84px;resize:vertical}
 .tbl td{padding:12px 8px;border-bottom:1px solid var(--line2);vertical-align:top}
 .tbl td b{font-weight:800}
 .pill{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px}
-.pill.y{background:var(--ok-soft);color:var(--ok)}.pill.n{background:var(--warn-soft);color:var(--warn)}.pill.none{background:var(--line2);color:var(--muted)}
+.pill.y{background:var(--ok-soft);color:var(--ok)}.pill.p{background:var(--gold-soft);color:var(--amber)}.pill.n{background:var(--warn-soft);color:var(--warn)}.pill.none{background:var(--line2);color:var(--muted)}
 .near{display:flex;flex-direction:column;gap:2px;font-size:12.5px}
 .near span:first-child{font-weight:800}
 .near em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
@@ -240,7 +256,8 @@ textarea{min-height:84px;resize:vertical}
   .tt-wrap,.legend.web{display:none}
   .daychips{display:flex}
   .daylist{display:flex}
-  .choice{grid-template-columns:1fr}
+  .choice,.choice.three{grid-template-columns:1fr}
+  .check{grid-template-columns:76px 1fr}
   .stats{grid-template-columns:1fr 1fr}
   .grid2{grid-template-columns:1fr}
   .tbl{display:none}
@@ -271,7 +288,8 @@ const ERR = {
   locked: '여러 번 틀려서 10분 동안 잠겼어요. 잠시 후 다시 해 주세요.',
   auth: '로그인이 끝났어요. 다시 로그인해 주세요.',
   deadline_passed: '회신 마감이 지났어요. 수정이 필요하면 단체 카톡방에 남겨 주세요.',
-  need_attend: '참석 여부를 골라 주세요.', need_reason: '불참 사유를 적어 주세요.',
+  need_attend: '참석 여부를 골라 주세요.', need_reason: '불참 일정과 사유를 적어 주세요.',
+  need_absence: '불참사유서 파일을 올려 주세요.', need_lodge: '숙소 지원이 필요한지 골라 주세요.', need_lodge_days: '숙소가 필요한 날짜를 하나 이상 골라 주세요.',
   need_home: '거주지를 검색해서 골라 주세요.', need_file: '자기소개 파일을 올려 주세요.',
   too_big: '파일이 10MB를 넘어요. 용량을 줄여서 올려 주세요.', empty_file: '빈 파일이에요. 다시 골라 주세요.',
   pin: '관리자 번호가 맞지 않아요.', roster: '명단에 빈 칸·중복 이름·4자리가 아닌 번호가 있어요.',
@@ -295,7 +313,7 @@ function fdb(){ try{ return JSON.parse(localStorage.getItem(PK)) || null; }catch
 function fsave(d){ localStorage.setItem(PK, JSON.stringify(d)); }
 function fakeApi(action, b){
   let d = fdb() || { roster: [{ name: '연습', pin4: '0000' }, { name: '홍길동', pin4: '1234' }], replies: {}, coords: {}, config: { deadline: '', kakaoUrl: '', campusName: '연수원', campusAddr: '', hqAddr: '서울 용산구 백범로90다길 13', notice: '' } };
-  const me = n => { const x = d.replies[n]; return x ? Object.assign({ name: n }, x) : { name: n, attend: '', reason: '', home: null, fileName: '', submittedAt: '' }; };
+  const me = n => { const x = d.replies[n]; return x ? Object.assign({ name: n }, x) : { name: n, attend: '', reason: '', home: null, fileName: '', absenceName: '', lodge: '', lodgeDays: [], submittedAt: '' }; };
   const done = o => { fsave(d); return JSON.parse(JSON.stringify(o)); };
   const tokName = t => (t || '').startsWith('p:') ? t.slice(2) : null;
   switch(action){
@@ -305,18 +323,27 @@ function fakeApi(action, b){
       const n = tokName(b.token); if(!n) return { ok: false, error: 'auth' };
       if(/^\d{4}-\d{2}-\d{2}$/.test(d.config.deadline) && new Date() > new Date(d.config.deadline + 'T23:59:59+09:00')) return { ok: false, error: 'deadline_passed' };
       const prev = me(n);
-      if(b.attend !== 'Y' && b.attend !== 'N') return { ok: false, error: 'need_attend' };
-      if(b.attend === 'N' && !String(b.reason || '').trim()) return { ok: false, error: 'need_reason' };
-      if(b.attend === 'Y' && !(b.home && b.home.dong)) return { ok: false, error: 'need_home' };
-      if(b.attend === 'Y' && !b.file && !prev.fileName) return { ok: false, error: 'need_file' };
-      const ext = b.file ? ((b.file.name.match(/\.([A-Za-z0-9]{1,6})$/) || [, 'bin'])[1]).toLowerCase() : '';
-      d.replies[n] = Object.assign({}, d.replies[n], { attend: b.attend, reason: String(b.reason || ''), home: b.home && b.home.dong ? b.home : null,
-        fileName: b.file ? '28기_자기소개_' + n + '.' + ext : prev.fileName, fileUrl: b.file ? '#연습-파일' : (d.replies[n] || {}).fileUrl || '', submittedAt: new Date().toLocaleString('sv').slice(0, 16) });
+      if(['Y','P','N'].indexOf(b.attend) < 0) return { ok: false, error: 'need_attend' };
+      const absent = b.attend !== 'Y', comes = b.attend !== 'N';
+      if(absent && !String(b.reason || '').trim()) return { ok: false, error: 'need_reason' };
+      if(absent && !b.absence && !prev.absenceName) return { ok: false, error: 'need_absence' };
+      if(comes && !(b.home && b.home.dong)) return { ok: false, error: 'need_home' };
+      if(comes && !b.file && !prev.fileName) return { ok: false, error: 'need_file' };
+      if(comes && b.lodge !== 'Y' && b.lodge !== 'N') return { ok: false, error: 'need_lodge' };
+      const days = b.lodge === 'Y' ? SC.lodgeDays.map(x => x[0]).filter(x => (b.lodgeDays || []).indexOf(x) >= 0) : [];
+      if(comes && b.lodge === 'Y' && !days.length) return { ok: false, error: 'need_lodge_days' };
+      const ext = x => ((x.name.match(/\.([A-Za-z0-9]{1,6})$/) || [, 'bin'])[1]).toLowerCase();
+      const old = d.replies[n] || {};
+      d.replies[n] = Object.assign({}, old, { attend: b.attend, reason: absent ? String(b.reason || '') : '', home: b.home && b.home.dong ? b.home : null,
+        lodge: comes ? b.lodge : '', lodgeDays: days,
+        fileName: b.file ? '28기_자기소개_' + n + '.' + ext(b.file) : prev.fileName, fileUrl: b.file ? '#연습-파일' : old.fileUrl || '',
+        absenceName: b.absence ? '28기_불참사유서_' + n + '.' + ext(b.absence) : prev.absenceName || '', absenceUrl: b.absence ? '#연습-파일' : old.absenceUrl || '',
+        submittedAt: new Date().toLocaleString('sv').slice(0, 16) });
       return done({ ok: true, me: me(n) });
     }
   }
   if(String(b.pin) !== '0000') return { ok: false, error: 'pin' };
-  const list = () => ({ ok: true, rows: d.roster.map(p => Object.assign({ placement: '', fileUrl: '' }, me(p.name))), coords: d.coords, config: d.config, sheetUrl: '' });
+  const list = () => ({ ok: true, rows: d.roster.map(p => Object.assign({ placement: '', fileUrl: '', absenceUrl: '' }, me(p.name))), coords: d.coords, config: d.config, sheetUrl: '' });
   switch(action){
     case 'adminLogin': return done({ ok: true, config: d.config });
     case 'list': return done(list());
@@ -337,6 +364,11 @@ const dDay = iso => { if(!iso) return null; const a = new Date(todayISO() + 'T00
 const dLabel = n => n == null ? '' : n > 0 ? 'D-' + n : n === 0 ? 'D-DAY' : '지남';
 const fmtDate = iso => { if(!iso) return ''; const [, m, d] = iso.split('-').map(Number); const w = '일월화수목금토'[new Date(iso + 'T00:00:00Z').getUTCDay()]; return `${m}/${d}(${w})`; };
 const homeText = h => h && h.dong ? [h.sido, h.sigungu, h.dong].filter(Boolean).join(' ') : '';
+const DEADLINE = () => S.config.deadline || SC.deadline;
+const FORM_URL = 'forms/28' + '기_교육불참사유서.docx';
+const ATT = { Y: '참석', P: '부분 불참', N: '전체 불참' };
+const sizeText = f => f.size < 102400 ? Math.max(1, Math.round(f.size / 1024)) + 'KB' : (f.size / 1048576).toFixed(1) + 'MB';
+const lodgeText = r => r.lodge === 'Y' ? '희망 · ' + (r.lodgeDays || []).join(', ') : r.lodge === 'N' ? '필요 없음' : '';
 const TYPES = [['exec','오리온 이해'],['vip','회장님·부회장님'],['vc','Value chain 이해'],['ext','기본역량'],['field','현장'],['hr','운영·안내'],['meal','식사·이동']];
 
 /* ═════════════ 대상자 ═════════════ */
@@ -377,7 +409,7 @@ function renderLogin(msg){
 }
 
 function submitted(){ return !!(S.me && S.me.attend); }
-function closed(){ const n = dDay(S.config.deadline); return n != null && n < 0; }
+function closed(){ const n = dDay(DEADLINE()); return n != null && n < 0; }
 
 function renderMain(){
   const tabs = [['info','📅','교육 안내'],['reply','✍️','회신하기'],['ask','💬','문의']];
@@ -386,7 +418,7 @@ function renderMain(){
   app.innerHTML = band(`<div class="who"><span class="chip">${esc(S.me.name)} 님</span><button class="ghost" id="lo">로그아웃</button></div>`) +
   `<div class="shell">
     <nav class="side" aria-label="메뉴">${tabs.map(t => `<button class="nav${S.tab === t[0] ? ' on' : ''}" data-tab="${t[0]}"><span class="ic">${t[1]}</span>${t[2]}${t[0] === 'reply' ? badge : ''}</button>`).join('')}
-      <div class="dd">교육 시작까지<b>${start > 0 ? 'D-' + start : start === 0 ? '오늘 시작!' : '진행 중'}</b>${S.config.deadline ? `회신 마감 ${esc(fmtDate(S.config.deadline))}` : ''}</div>
+      <div class="dd">교육 시작까지<b>${start > 0 ? 'D-' + start : start === 0 ? '오늘 시작!' : '진행 중'}</b>회신 마감 ${esc(fmtDate(DEADLINE()))}</div>
     </nav>
     <main id="view"></main>
   </div>
@@ -399,116 +431,152 @@ function renderMain(){
 
 /* 교육 안내 */
 function viewInfo(v){
-  const start = dDay(dayISO(SC.days[0])), dl = dDay(S.config.deadline);
+  const start = dDay(dayISO(SC.days[0]));
   const t = todayISO();
   if(S.day == null){ const i = SC.days.findIndex(d => dayISO(d) >= t); S.day = i < 0 ? 0 : i; }
   v.innerHTML = `<div class="view">
     ${S.config.notice ? `<div class="notice"><span>📌</span><span>${esc(S.config.notice)}</span></div>` : ''}
     <section class="card hello">
       <div><div class="kick">Welcome</div><p class="big">${esc(S.me.name)} 님, 반가워요!</p>
-        <p>6일 동안 회사를 이해하고 동기들과 가까워지는 시간이에요. 아래 일정과 장소를 확인한 뒤 <b style="color:var(--ink)">회신하기</b>를 꼭 눌러 주세요.</p></div>
+        <p>6일 동안 회사를 이해하고 동기들과 가까워지는 시간이에요.<br>아래 일정과 장소를 확인한 뒤 <b style="color:var(--ink)">회신하기</b>를 꼭 눌러 주세요.</p></div>
       <div class="facts">
         <div class="fact gold"><small>교육 시작</small><b>${start > 0 ? 'D-' + start : start === 0 ? 'D-DAY' : '진행 중'}</b></div>
         <div class="fact"><small>기간</small><b>12/21 – 12/29</b></div>
-        <div class="fact"><small>회신 마감</small><b>${S.config.deadline ? esc(fmtDate(S.config.deadline)) : '추후 안내'}</b></div>
+        <div class="fact"><small>회신 마감</small><b>${esc(fmtDate(DEADLINE()))}까지</b></div>
         <div class="fact"><small>내 회신</small><b style="color:${submitted() ? 'var(--ok)' : 'var(--warn)'}">${submitted() ? '보냈어요' : '아직이에요'}</b></div>
       </div>
     </section>
-    <section class="card"><div class="kick">Schedule</div><h2>교육 일정</h2><p class="sub">${esc(SC.updated.slice(5).replace('-', '/'))} 기준이에요. 바뀌면 이 화면에 바로 반영돼요.</p>
+    <section class="card"><div class="kick">First day</div><h2>첫날 안내</h2><p class="sub">첫날 아침 모이는 곳과 챙길 것이에요.</p>
+      <dl class="check">
+        <dt>집합</dt><dd><b>12월 21일(월) 07:50까지</b> · 본사 대회의실</dd>
+        <dt>복장</dt><dd>비즈니스 캐주얼<br><small>공식 일정 뒤에는 트레이닝복·운동화 착용 가능</small></dd>
+        <dt>준비물</dt><dd>개인용품<br><small>취침용 의복, 세면도구 등 숙박에 필요한 물품</small></dd>
+        <dt>현업 배치</dt><dd><b>12월 30일(수)</b></dd>
+      </dl></section>
+    <section class="card"><div class="kick">Schedule</div><h2 style="margin-bottom:14px">교육 일정</h2>
       <div class="tt-wrap">${ttGrid()}</div>
       <div class="legend web">${TYPES.map(x => `<span><i class="${x[0]}"></i>${x[1]}</span>`).join('')}</div>
       <div class="daychips" role="tablist">${SC.days.map((d, i) => `<button class="dchip${i === S.day ? ' on' : ''}" data-day="${i}" role="tab" aria-selected="${i === S.day}"><small>${esc(d.w)}</small><b>${esc(d.d)}</b><small>${esc(d.p)}</small></button>`).join('')}</div>
       <div class="daylist">${dayList(S.day)}</div>
     </section>
-    <section class="card"><div class="kick">Place</div><h2>교육 장소</h2><p class="sub">날짜마다 장소가 달라요. 지도에서 미리 확인해 두세요.</p>
+    <section class="card"><div class="kick">Place</div><h2>교육 장소</h2><p class="sub">카드를 누르면 지도에서 위치를 볼 수 있어요.</p>
       <div class="places">${places()}</div></section>
   </div>`;
   v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = +b.dataset.day; viewInfo(v); });
 }
 function ttGrid(){
   const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
-  const START = 8 * 60, END = 18 * 60, row = m => (m - START) / 30 + 3;
+  const START = 8 * 60, END = Math.ceil(Math.max(18 * 60, ...SC.blocks.map(b => toMin(b.e))) / 60) * 60, row = m => (m - START) / 30 + 3;
   let h = `<div class="tt" style="--days:${SC.days.length}"><div style="grid-row:1/3;grid-column:1;border-bottom:2px solid var(--ink)"></div>`;
-  SC.days.forEach((d, i) => { h += `<div class="dh" style="grid-column:${i + 2}"><span class="pl">${esc(d.p)}</span><b>${esc(d.d)}(${esc(d.w)})</b><small>${esc(d.h) || '&nbsp;'}</small></div>`; });
+  SC.days.forEach((d, i) => { h += `<div class="dh" style="grid-column:${i + 2}"><span class="pl">${esc(d.p)}</span><b>${esc(d.d)}(${esc(d.w)})</b></div>`; });
   for(let m = START; m < END; m += 60){ h += `<div class="tl" style="grid-row:${row(m)}${m === START ? ";transform:none" : ""}">${String(m / 60).padStart(2, '0')}:00</div><div class="ln" style="grid-row:${row(m)}"></div>`; }
   SC.blocks.forEach(b => {
     const s = Math.max(START, toMin(b.s)), e = Math.min(END, toMin(b.e)); if(e <= s) return;
-    h += `<div class="blk ${b.type}" style="grid-column:${b.day + 2};grid-row:${row(s)}/${row(e)}" title="${esc(b.s)}~${esc(b.e)} ${esc(b.t)}"><b>${esc(b.t)}</b>${e - s >= 60 ? `<span>${esc(b.s)}~${esc(b.e)}</span>` : ''}</div>`;
+    const short = e - s < 60;
+    h += `<div class="blk ${b.type}${short ? ' short' : ''}" style="grid-column:${b.day + 2};grid-row:${row(s)}/${row(e)}" title="${esc(timeText(b))} ${esc(b.t)}"><b>${esc(b.t)}</b>${!short || b.open ? `<span>${esc(timeText(b))}</span>` : ''}</div>`;
   });
   return h + '</div>';
 }
+function timeText(b){ return b.open ? b.s + '~' : b.s + '~' + b.e; }
 function dayList(i){
   const d = SC.days[i];
   const list = SC.blocks.filter(b => b.day === i).sort((a, b) => a.s.localeCompare(b.s));
-  return `<div class="dayhead"><b>${esc(d.d)}(${esc(d.w)}) · ${esc(d.p)}</b><span>${esc(d.h)}</span></div>` +
-    list.map(b => `<div class="row"><time>${esc(b.s)}</time><div class="blk ${b.type}"><b>${esc(b.t)}</b><span>${esc(b.s)}~${esc(b.e)}${b.n ? ' · ' + esc(b.n) : ''}</span></div></div>`).join('');
+  return `<div class="dayhead"><b>${esc(d.d)}(${esc(d.w)}) · ${esc(d.p)}</b></div>` +
+    list.map(b => `<div class="row"><time>${esc(b.s)}</time><div class="blk ${b.type}"><b>${esc(b.t)}</b><span>${esc(timeText(b))}</span></div></div>`).join('');
 }
 function places(){
-  const C = S.config, map = a => `https://map.naver.com/p/search/${encodeURIComponent(a)}`;
-  const P = [
-    { tag: '12/21 – 12/22', name: C.campusName || '연수원', addr: C.campusAddr, note: '21일 08:00 본사에서 함께 출발해요.' },
-    { tag: '12/23', name: '청주공장', addr: '', note: '연수원에서 버스로 함께 이동해요.' },
-    { tag: '12/24', name: '배치된 영업소', addr: '', note: '집에서 영업소로 바로 출근해요. 영업소는 회신한 거주지를 보고 정해서 따로 알려 드려요.' },
-    { tag: '12/28 – 12/29', name: '본사', addr: C.hqAddr, note: '09:00 시작이에요.' }
-  ];
-  return P.map(p => `<div class="place"><span class="tag">${esc(p.tag)}</span><b>${esc(p.name)}</b>${p.addr ? `<p>${esc(p.addr)}</p>` : ''}<p>${esc(p.note)}</p>${p.addr ? `<a href="${map(p.addr)}" target="_blank" rel="noopener">지도에서 보기 →</a>` : ''}</div>`).join('');
+  const map = q => 'https://map.naver.com/p/search/' + encodeURIComponent(q);
+  return SC.places.map(p => {
+    const inner = `<span class="tag">${esc(p.d)}</span><b>${esc(p.name)}</b>${p.where ? `<p>${esc(p.where)}</p>` : ''}`;
+    return p.q ? `<a class="place" href="${map(p.q)}" target="_blank" rel="noopener">${inner}<span class="go">지도에서 보기 ↗</span></a>` : `<div class="place">${inner}</div>`;
+  }).join('');
 }
 
 /* 회신하기 */
 function viewReply(v){
   const me = S.me, lock = closed();
-  if(!S.draft) S.draft = { attend: me.attend || '', reason: me.reason || '', home: me.home || null, file: null };
-  const D = S.draft;
-  const dl = dDay(S.config.deadline);
+  if(!S.draft) S.draft = { attend: me.attend || '', reason: me.reason || '', home: me.home || null, file: null, absence: null, lodge: me.lodge || '', lodgeDays: (me.lodgeDays || []).slice() };
+  const D = S.draft, dl = dDay(DEADLINE()), due = fmtDate(DEADLINE());
+  const absent = D.attend === 'P' || D.attend === 'N', comes = D.attend !== 'N';
+  const dis = lock ? 'disabled' : '';
+  const opt = (k, label, sub) => `<button type="button" class="opt${D.attend === k ? ' on' : ''}" data-att="${k}" role="radio" aria-checked="${D.attend === k}" ${dis}><span class="dot"></span><span>${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
+  const drop = (id, cur, nowName) => `${nowName && !cur ? `<div class="file-now">📎 올린 파일: ${esc(nowName)}</div>` : ''}
+        <label class="drop" data-drop="${id}" ${lock ? 'hidden' : ''}><input type="file" hidden>
+          ${cur ? `<b>📄 ${esc(cur.name)}</b><br><span>${sizeText(cur)} · 다른 파일로 바꾸려면 다시 누르세요</span>` : `<b>${nowName ? '다른 파일로 바꾸기' : '파일 고르기'}</b><br><span>여기를 누르거나 파일을 끌어다 놓으세요 (10MB 이하)</span>`}
+        </label>`;
   v.innerHTML = `<div class="view">
     ${submitted()
-      ? `<div class="status ok"><span class="ic">✅</span><div>회신을 보냈어요<small>${esc(me.submittedAt)} 제출 · ${lock ? '마감되어 수정할 수 없어요' : '마감 전까지 언제든 고칠 수 있어요'}</small></div></div>`
-      : `<div class="status wait"><span class="ic">⏳</span><div>아직 회신 전이에요<small>${S.config.deadline ? `${esc(fmtDate(S.config.deadline))}까지 보내 주세요 (${dLabel(dl)})` : '아래 세 가지를 보내 주세요'}</small></div></div>`}
-    <section class="card"><div class="kick">Reply</div><h2>회신하기</h2><p class="sub">내가 보낸 내용은 나와 교육 담당자만 볼 수 있어요.</p>
+      ? `<div class="status ok"><span class="ic">✅</span><div>회신을 보냈어요<small>${esc(me.submittedAt)} 제출 · ${lock ? '마감되어 수정할 수 없어요' : `${esc(due)}까지 언제든 고칠 수 있어요`}</small></div></div>`
+      : `<div class="status wait"><span class="ic">⏳</span><div>모든 회신은 ${esc(due)}까지 꼭 보내 주세요<small>마감까지 ${dLabel(dl)}</small></div></div>`}
+    <section class="card"><div class="kick">Reply</div><h2>회신하기</h2><p class="sub">내가 보낸 내용은 나와 교육 담당자만 볼 수 있어요. <b style="color:var(--warn)">${esc(due)}까지 반드시 회신해 주세요.</b></p>
     <form class="form" id="rf">
       <div class="fg"><span class="lab">교육 참석 여부<span class="req">*</span></span>
-        <div class="choice" role="radiogroup">
-          <button type="button" class="opt${D.attend === 'Y' ? ' on' : ''}" data-att="Y" role="radio" aria-checked="${D.attend === 'Y'}" ${lock ? 'disabled' : ''}><span class="dot"></span>참석할게요</button>
-          <button type="button" class="opt${D.attend === 'N' ? ' on' : ''}" data-att="N" role="radio" aria-checked="${D.attend === 'N'}" ${lock ? 'disabled' : ''}><span class="dot"></span>참석이 어려워요</button>
-        </div>
-        <div class="fg" id="rsn" ${D.attend === 'N' ? '' : 'hidden'}><textarea id="reason" placeholder="참석이 어려운 이유를 적어 주세요" ${lock ? 'disabled' : ''}>${esc(D.reason)}</textarea></div>
+        <div class="choice three" role="radiogroup">${opt('Y', '참석할게요')}${opt('P', '부분 불참', '일부 일정만 참석')}${opt('N', '전체 불참', '교육 전체 불참')}</div>
+        ${absent ? `<div class="subbox">
+          <div class="help" style="margin:0">전체 또는 부분 불참이어도 <b>불참사유서</b>를 꼭 내야 해요. 양식을 내려받아 작성한 뒤 올려 주세요 (PDF·워드·사진 모두 괜찮아요).</div>
+          <a class="dl" href="${FORM_URL}" download>📄 불참사유서 양식 내려받기 (워드)</a>
+          <textarea id="reason" placeholder="불참 일정과 사유를 간단히 적어 주세요 (예: 12/24 병원 진료)" ${dis}>${esc(D.reason)}</textarea>
+          ${drop('absence', D.absence, me.absenceName)}
+        </div>` : ''}
       </div>
-      <div class="fg" ${D.attend === 'N' ? 'data-opt' : ''}><span class="lab">거주지${D.attend !== 'N' ? '<span class="req">*</span>' : ''}</span>
+      ${comes ? `
+      <div class="fg"><span class="lab">거주지<span class="req">*</span></span>
         <div class="help">12/24 영업동승 때 집에서 가까운 영업소로 배치하려고 받아요. 상세 주소는 저장하지 않고 <b>동</b>까지만 저장해요.</div>
-        <div class="addr"><div class="val${D.home ? ' set' : ''}" id="hv">${D.home ? '📍 ' + esc(homeText(D.home)) : '아직 고르지 않았어요'}</div><button type="button" class="btn" id="hs" ${lock ? 'disabled' : ''}>🔍 주소 검색</button></div>
+        <div class="addr"><div class="val${D.home ? ' set' : ''}" id="hv">${D.home ? '📍 ' + esc(homeText(D.home)) : '아직 고르지 않았어요'}</div><button type="button" class="btn" id="hs" ${dis}>🔍 주소 검색</button></div>
       </div>
-      <div class="fg"><span class="lab">자기소개 파일${D.attend !== 'N' ? '<span class="req">*</span>' : ''}</span>
-        <div class="help">첫날 자기소개 시간에 써요. PDF·워드·한글·PPT·사진 모두 괜찮아요 (10MB 이하).</div>
-        ${me.fileName && !D.file ? `<div class="file-now">📎 올린 파일: ${esc(me.fileName)}</div>` : ''}
-        <label class="drop" id="drop" ${lock ? 'hidden' : ''}><input type="file" id="fi" hidden>
-          ${D.file ? `<b>📄 ${esc(D.file.name)}</b><br><span>${D.file.size < 102400 ? Math.max(1, Math.round(D.file.size / 1024)) + "KB" : (D.file.size / 1048576).toFixed(1) + "MB"} · 다른 파일로 바꾸려면 다시 누르세요</span>` : `<b>${me.fileName ? '다른 파일로 바꾸기' : '파일 고르기'}</b><br><span>여기를 누르거나 파일을 끌어다 놓으세요</span>`}
-        </label>
+      <div class="fg"><span class="lab">숙소 지원<span class="req">*</span></span>
+        <div class="help">지금 지방에 살아서 숙소가 필요하면 신청해 주세요. 숙소는 <b>양재 쪽</b>으로 지원할 예정이라, 숙소를 지원받는 사람은 12/24 영업동승 <b>영업소도 숙소 근처로 배정</b>돼요.</div>
+        <div class="choice" role="radiogroup">
+          <button type="button" class="opt${D.lodge === 'Y' ? ' on' : ''}" data-lodge="Y" role="radio" aria-checked="${D.lodge === 'Y'}" ${dis}><span class="dot"></span>필요해요</button>
+          <button type="button" class="opt${D.lodge === 'N' ? ' on' : ''}" data-lodge="N" role="radio" aria-checked="${D.lodge === 'N'}" ${dis}><span class="dot"></span>필요 없어요</button>
+        </div>
+        ${D.lodge === 'Y' ? `<div class="subbox"><div class="help" style="margin:0">숙소가 필요한 날짜를 모두 골라 주세요.</div>
+          <div class="days">${SC.lodgeDays.map(x => `<label class="day${D.lodgeDays.indexOf(x[0]) >= 0 ? ' on' : ''}"><input type="checkbox" data-ld="${x[0]}" ${D.lodgeDays.indexOf(x[0]) >= 0 ? 'checked' : ''} ${dis}>${x[0]}(${x[1]})</label>`).join('')}</div></div>` : ''}
       </div>
+      <div class="fg"><span class="lab">자기소개 파일<span class="req">*</span></span>
+        <div class="guide">본인을 가장 잘 나타낼 수 있는 소개서를 만들어 <b>${esc(due)}까지</b> 제출해 주세요.
+          <div style="margin-top:6px">· 양식·내용 자유 / 분량 제한 없음 (<b>10분 이내 발표</b>)</div>
+          <div>· 예시</div>
+          <ol><li>나를 나타내는 키워드, 이미지(사진)</li><li>강점, 요즘 관심사, 요즘 나를 행복하게 하는 것</li><li>성장 그래프</li><li>리얼 이력서: 지금까지 배운 스킬, 특이한 경험, 숨은 능력 등</li></ol>
+        </div>
+        ${drop('file', D.file, me.fileName)}
+      </div>` : ''}
       <div class="err" id="re"></div>
-      <button class="btn gold big" id="rb" type="submit" ${lock ? 'disabled' : ''}>${lock ? '마감됐어요' : submitted() ? '고친 내용 보내기' : '회신 보내기'}</button>
+      <button class="btn gold big" id="rb" type="submit" ${dis}>${lock ? '마감됐어요' : submitted() ? '고친 내용 보내기' : '회신 보내기'}</button>
     </form></section></div>`;
   if(lock) return;
-  v.querySelectorAll('[data-att]').forEach(b => b.onclick = () => { D.attend = b.dataset.att; D.reason = ($('#reason') || {}).value || D.reason; viewReply(v); });
+  const keep = () => { const r = $('#reason'); if(r) D.reason = r.value; };
+  v.querySelectorAll('[data-att]').forEach(b => b.onclick = () => { keep(); D.attend = b.dataset.att; viewReply(v); });
+  v.querySelectorAll('[data-lodge]').forEach(b => b.onclick = () => { keep(); D.lodge = b.dataset.lodge; viewReply(v); });
+  v.querySelectorAll('[data-ld]').forEach(c => c.onchange = () => { keep(); const k = c.dataset.ld; D.lodgeDays = D.lodgeDays.filter(x => x !== k); if(c.checked) D.lodgeDays.push(k); viewReply(v); });
   const rs = $('#reason'); if(rs) rs.oninput = () => { D.reason = rs.value; };
-  $('#hs').onclick = () => openPostcode(h => { D.home = h; viewReply(v); });
-  const fi = $('#fi'), drop = $('#drop');
-  const pick = f => { if(!f) return; if(f.size > 10 * 1048576){ $('#re').textContent = ERR.too_big; return; } if(!f.size){ $('#re').textContent = ERR.empty_file; return; } D.file = f; viewReply(v); };
-  fi.onchange = () => pick(fi.files[0]);
-  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
-  drop.ondragleave = () => drop.classList.remove('over');
-  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); pick(e.dataTransfer.files[0]); };
+  const hs = $('#hs'); if(hs) hs.onclick = () => { keep(); openPostcode(h => { D.home = h; viewReply(v); }); };
+  v.querySelectorAll('[data-drop]').forEach(drop => {
+    const key = drop.dataset.drop, fi = drop.querySelector('input');
+    const pick = f => { if(!f) return; if(f.size > 10 * 1048576){ $('#re').textContent = ERR.too_big; return; } if(!f.size){ $('#re').textContent = ERR.empty_file; return; } keep(); D[key] = f; viewReply(v); };
+    fi.onchange = () => pick(fi.files[0]);
+    drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+    drop.ondragleave = () => drop.classList.remove('over');
+    drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); pick(e.dataTransfer.files[0]); };
+  });
   $('#rf').onsubmit = async e => {
-    e.preventDefault();
+    e.preventDefault(); keep();
     const err = $('#re'), btn = $('#rb');
     err.textContent = '';
-    if(!D.attend){ err.textContent = ERR.need_attend; return; }
-    if(D.attend === 'N' && !D.reason.trim()){ err.textContent = ERR.need_reason; return; }
-    if(D.attend === 'Y' && !D.home){ err.textContent = ERR.need_home; return; }
-    if(D.attend === 'Y' && !D.file && !S.me.fileName){ err.textContent = ERR.need_file; return; }
-    btn.disabled = true; btn.textContent = D.file ? '파일 올리는 중…' : '보내는 중…';
-    let file = null;
-    if(D.file){ try{ file = { name: D.file.name, mime: D.file.type || 'application/octet-stream', b64: await toB64(D.file) }; }catch(x){ err.textContent = '파일을 읽지 못했어요. 다시 골라 주세요.'; btn.disabled = false; btn.textContent = '회신 보내기'; return; } }
-    const r = await api('submit', { token: S.token, attend: D.attend, reason: D.reason, home: D.home, file });
+    const need = !D.attend ? 'need_attend'
+      : absent && !D.reason.trim() ? 'need_reason'
+      : absent && !D.absence && !me.absenceName ? 'need_absence'
+      : comes && !D.home ? 'need_home'
+      : comes && !D.lodge ? 'need_lodge'
+      : comes && D.lodge === 'Y' && !D.lodgeDays.length ? 'need_lodge_days'
+      : comes && !D.file && !me.fileName ? 'need_file' : '';
+    if(need){ err.textContent = ERR[need]; return; }
+    btn.disabled = true; btn.textContent = D.file || D.absence ? '파일 올리는 중…' : '보내는 중…';
+    const pack = async f => f ? { name: f.name, mime: f.type || 'application/octet-stream', b64: await toB64(f) } : null;
+    let file = null, absence = null;
+    try{ file = comes ? await pack(D.file) : null; absence = absent ? await pack(D.absence) : null; }
+    catch(x){ err.textContent = '파일을 읽지 못했어요. 다시 골라 주세요.'; btn.disabled = false; btn.textContent = '회신 보내기'; return; }
+    const r = await api('submit', { token: S.token, attend: D.attend, reason: absent ? D.reason : '', home: comes ? D.home : null, lodge: comes ? D.lodge : '', lodgeDays: comes && D.lodge === 'Y' ? D.lodgeDays : [], file, absence });
     if(!r.ok){
       if(r.error === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.draft = null; renderLogin(ERR.auth); return; }
       err.textContent = errText(r.error); btn.disabled = false; btn.textContent = '다시 보내기'; return;
@@ -546,7 +614,8 @@ function viewAsk(v){
     </div></div></section>
     <section class="card"><h2>자주 묻는 것</h2><p class="sub" style="margin-bottom:8px">회신과 관련해 자주 묻는 것을 모았어요.</p>
       <div style="display:flex;flex-direction:column;gap:12px;font-size:14px">
-        <div><b>회신을 고칠 수 있나요?</b><br><span style="color:var(--muted)">마감 전까지는 몇 번이든 고칠 수 있어요. 가장 마지막에 보낸 내용으로 저장돼요.</span></div>
+        <div><b>회신을 고칠 수 있나요?</b><br><span style="color:var(--muted)">12/16(수) 마감 전까지는 몇 번이든 고칠 수 있어요. 가장 마지막에 보낸 내용으로 저장돼요.</span></div>
+        <div><b>하루만 빠져도 사유서를 내야 하나요?</b><br><span style="color:var(--muted)">네, 부분 불참도 불참사유서를 꼭 내야 해요. 회신하기에서 양식을 내려받을 수 있어요.</span></div>
         <div><b>거주지는 왜 받나요?</b><br><span style="color:var(--muted)">12/24 영업동승 날 집에서 가까운 영업소로 바로 출근하도록 배치하려고요. 동까지만 저장해요.</span></div>
         <div><b>로그인이 잠겼어요.</b><br><span style="color:var(--muted)">번호를 5번 틀리면 10분 동안 잠겨요. 잠시 후 다시 해 보시고, 그래도 안 되면 카톡방에 알려 주세요.</span></div>
       </div></section></div>`;
@@ -578,7 +647,7 @@ const coordKey = h => [h.sido, h.sigungu, h.dong].join(' ');
 const near = (h, team) => { const c = h && A.data.coords[coordKey(h)]; return c ? core.rankOffices(c, OF[team]).slice(0, 3) : null; };
 function adminRender(){
   const D = A.data, rows = D.rows;
-  const sub = rows.filter(r => r.attend), yes = rows.filter(r => r.attend === 'Y'), no = rows.filter(r => r.attend === 'N');
+  const sub = rows.filter(r => r.attend), yes = rows.filter(r => r.attend === 'Y'), part = rows.filter(r => r.attend === 'P'), no = rows.filter(r => r.attend === 'N');
   const pend = rows.filter(r => !r.attend);
   const tabs = [['status','회신 현황'],['roster','명단'],['config','안내 설정']];
   app.innerHTML = `<div class="admin">${band(`<div class="who">${D.sheetUrl ? `<a class="ghost" href="${esc(D.sheetUrl)}" target="_blank" rel="noopener" style="text-decoration:none">시트 열기</a>` : ''}<button class="ghost" id="lo">나가기</button></div>`)}
@@ -586,8 +655,9 @@ function adminRender(){
     <div class="stats">
       <div class="stat"><small>제출</small><b>${sub.length}<i> / ${rows.length}명</i></b></div>
       <div class="stat"><small>참석</small><b>${yes.length}<i>명</i></b></div>
-      <div class="stat"><small>불참</small><b>${no.length}<i>명</i></b></div>
-      <div class="stat"><small>회신 마감</small><b style="font-size:20px">${D.config.deadline ? esc(fmtDate(D.config.deadline)) + ' <i>' + dLabel(dDay(D.config.deadline)) + '</i>' : '<i>미설정</i>'}</b></div>
+      <div class="stat"><small>부분 불참</small><b>${part.length}<i>명</i></b></div>
+      <div class="stat"><small>전체 불참</small><b>${no.length}<i>명</i></b></div>
+      <div class="stat"><small>회신 마감</small><b style="font-size:20px">${esc(fmtDate(D.config.deadline || SC.deadline))} <i>${dLabel(dDay(D.config.deadline || SC.deadline))}</i></b></div>
     </div>
     ${pend.length ? `<div class="card" style="padding:16px 18px"><b>아직 안 낸 사람 ${pend.length}명</b><div class="pending">${pend.map(r => `<span>${esc(r.name)}</span>`).join('')}</div></div>` : ''}
     <div class="subtabs">${tabs.map(t => `<button data-at="${t[0]}" class="${A.tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
@@ -609,20 +679,22 @@ function nearHtml(h, team){
   if(!n) return `<span style="color:var(--muted)">${A.geo ? '좌표 찾는 중…' : '좌표 없음'}</span>`;
   return `<div class="near">${n.map(x => `<span>${esc(x.name)} <em>${x.km}km</em></span>`).join('')}</div>`;
 }
-function attendPill(r){ return r.attend === 'Y' ? '<span class="pill y">참석</span>' : r.attend === 'N' ? '<span class="pill n">불참</span>' : '<span class="pill none">미제출</span>'; }
-function fileLink(r){ return r.fileName ? `<a href="${esc(r.fileUrl)}" target="_blank" rel="noopener">${esc(r.fileName)}</a>` : '<span style="color:var(--muted)">–</span>'; }
+function attendPill(r){ return r.attend ? `<span class="pill ${r.attend.toLowerCase()}">${ATT[r.attend] || esc(r.attend)}</span>` : '<span class="pill none">미제출</span>'; }
+function linkOf(name, url){ return name ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a>` : '<span style="color:var(--muted)">–</span>'; }
+function fileLink(r){ return linkOf(r.fileName, r.fileUrl); }
+function absLink(r){ return linkOf(r.absenceName, r.absenceUrl); }
 function adminStatus(v){
   const rows = A.data.rows;
   v.innerHTML = `<section class="card"><div class="tools"><div><h2 class="h" style="margin:0;font-size:19px">회신 현황 · 영업소 배치</h2><div style="font-size:12.5px;color:var(--muted)">가까운 곳은 거주 동 중심에서 영업소까지 <b>직선거리</b>예요. 배치는 고르는 즉시 저장돼요.${A.geo ? ' · ' + esc(A.geo) : ''}</div></div>
     <div style="display:flex;gap:8px"><button class="btn" id="rf">새로고침</button><button class="btn gold" id="csv">엑셀(CSV) 받기</button></div></div>
-    <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>이름</th><th>참석</th><th>거주지</th><th>자기소개</th><th>가까운 1팀 영업소</th><th>가까운 2팀 거점</th><th>배치</th><th>제출</th></tr></thead><tbody>
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>이름</th><th>참석</th><th>거주지</th><th>숙소</th><th>자기소개</th><th>불참사유서</th><th>가까운 1팀 영업소</th><th>가까운 2팀 거점</th><th>배치</th><th>제출</th></tr></thead><tbody>
     ${rows.map((r, i) => `<tr><td><b>${esc(r.name)}</b></td><td>${attendPill(r)}${r.reason ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;max-width:160px">${esc(r.reason)}</div>` : ''}</td>
-      <td>${esc(homeText(r.home)) || '–'}</td><td>${fileLink(r)}</td><td>${nearHtml(r.home, 'team1')}</td><td>${nearHtml(r.home, 'team2')}</td>
+      <td>${esc(homeText(r.home)) || '–'}</td><td style="font-size:12.5px">${esc(lodgeText(r)) || '–'}</td><td>${fileLink(r)}</td><td>${absLink(r)}</td><td>${nearHtml(r.home, 'team1')}</td><td>${nearHtml(r.home, 'team2')}</td>
       <td><select data-pl="${i}" aria-label="${esc(r.name)} 배치">${placeOptions(r.placement)}</select></td><td style="font-size:12px;color:var(--muted);white-space:nowrap">${esc(r.submittedAt) || '–'}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="mcards">${rows.map((r, i) => `<div class="mcard"><div class="top"><b>${esc(r.name)}</b>${attendPill(r)}</div>
       ${r.reason ? `<div style="color:var(--muted)">사유: ${esc(r.reason)}</div>` : ''}
-      <div>📍 ${esc(homeText(r.home)) || '–'}</div><div>📎 ${fileLink(r)}</div>
+      <div>📍 ${esc(homeText(r.home)) || '–'}</div>${r.lodge ? `<div>🛏️ 숙소 ${esc(lodgeText(r))}</div>` : ''}<div>📎 ${fileLink(r)}</div>${r.absenceName ? `<div>📝 ${absLink(r)}</div>` : ''}
       ${r.home ? `<div class="grid2" style="gap:8px"><div><small style="color:var(--muted);font-weight:700">1팀</small>${nearHtml(r.home, 'team1')}</div><div><small style="color:var(--muted);font-weight:700">2팀</small>${nearHtml(r.home, 'team2')}</div></div>` : ''}
       <select data-pl="${i}" aria-label="${esc(r.name)} 배치">${placeOptions(r.placement)}</select></div>`).join('')}</div>
   </section>`;
@@ -636,9 +708,9 @@ function adminStatus(v){
   });
 }
 function csv(){
-  const head = ['이름','참석','불참 사유','시도','시군구','동','자기소개 파일','파일 링크','1팀 가까운 순','2팀 가까운 순','배치','제출 시각'];
+  const head = ['이름','참석','불참 일정·사유','불참사유서','사유서 링크','시도','시군구','동','숙소','숙소 날짜','자기소개 파일','파일 링크','1팀 가까운 순','2팀 가까운 순','배치','제출 시각'];
   const fmtN = n => n ? n.map(x => `${x.name}(${x.km}km)`).join(' / ') : '';
-  const lines = [head].concat(A.data.rows.map(r => [r.name, r.attend === 'Y' ? '참석' : r.attend === 'N' ? '불참' : '미제출', r.reason, r.home && r.home.sido, r.home && r.home.sigungu, r.home && r.home.dong, r.fileName, r.fileUrl, fmtN(near(r.home, 'team1')), fmtN(near(r.home, 'team2')), r.placement, r.submittedAt]));
+  const lines = [head].concat(A.data.rows.map(r => [r.name, ATT[r.attend] || '미제출', r.reason, r.absenceName, r.absenceUrl, r.home && r.home.sido, r.home && r.home.sigungu, r.home && r.home.dong, r.lodge === 'Y' ? '희망' : r.lodge === 'N' ? '필요 없음' : '', (r.lodgeDays || []).join(', '), r.fileName, r.fileUrl, fmtN(near(r.home, 'team1')), fmtN(near(r.home, 'team2')), r.placement, r.submittedAt]));
   const text = '﻿' + lines.map(l => l.map(core.csvCell).join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
@@ -692,7 +764,7 @@ function adminRoster(v){
 }
 function adminConfig(v){
   const C = A.data.config;
-  const F = [['deadline','회신 마감일','date',''],['kakaoUrl','단체 카톡방 링크','url','https://open.kakao.com/o/...'],['campusName','연수원 이름','text','예: 오리온 연수원'],['campusAddr','연수원 주소','text','지도 링크에 쓰여요'],['hqAddr','본사 주소','text',''],['notice','맨 위 공지 (비우면 숨김)','text','예: 21일 08:00 본사 1층 로비 집결']];
+  const F = [['deadline','회신 마감일','date',''],['kakaoUrl','단체 카톡방 링크','url','https://open.kakao.com/o/...'],['notice','맨 위 공지 (비우면 숨김)','text','예: 준비물이 바뀌었어요']];
   v.innerHTML = `<section class="card"><h2>안내 설정</h2><p class="sub">대상자 화면에 바로 보여요.</p><form class="form" id="cf" style="gap:16px">
     <div class="grid2">${F.map(f => `<div class="fg"><label for="c-${f[0]}">${f[1]}</label><input id="c-${f[0]}" type="${f[2]}" value="${esc(C[f[0]] || '')}" placeholder="${esc(f[3])}"></div>`).join('')}</div>
     <div style="display:flex;gap:12px;align-items:center"><button class="btn gold">저장</button><span class="saved" id="cs"></span></div></form></section>`;

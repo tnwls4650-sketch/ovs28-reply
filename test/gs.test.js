@@ -23,7 +23,7 @@ test('본인 token으로는 본인 회신만 돌아온다', () => {
   const g = ready();
   const a = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
   const b = g.post({ action: 'login', name: '김철수', pin: '9876' }).token;
-  g.post({ action: 'submit', token: a, attend: 'Y', home: HOME, file: { name: 'me.pdf', mime: 'application/pdf', b64: Buffer.from('hi').toString('base64') } });
+  g.post({ action: 'submit', token: a, attend: 'Y', lodge: 'N', home: HOME, file: { name: 'me.pdf', mime: 'application/pdf', b64: Buffer.from('hi').toString('base64') } });
   const mineB = g.post({ action: 'mine', token: b });
   assert.strictEqual(mineB.me.name, '김철수'); assert.strictEqual(mineB.me.attend, '');
   assert.ok(!JSON.stringify(mineB).includes('홍길동'));
@@ -35,10 +35,10 @@ test('다시 올리면 이전 파일은 휴지통, 파일 없이 고치면 기�
   const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
   const f = n => ({ name: n, mime: 'x', b64: Buffer.from(n).toString('base64') });
-  g.post({ action: 'submit', token: t, attend: 'Y', home: HOME, file: f('a.docx') });
-  g.post({ action: 'submit', token: t, attend: 'Y', home: HOME, file: f('b.hwp') });
+  g.post({ action: 'submit', token: t, attend: 'Y', lodge: 'N', home: HOME, file: f('a.docx') });
+  g.post({ action: 'submit', token: t, attend: 'Y', lodge: 'N', home: HOME, file: f('b.hwp') });
   assert.deepStrictEqual(Object.values(g.files).map(x => [x.name, x.trashed]), [['28기_자기소개_홍길동.docx', true], ['28기_자기소개_홍길동.hwp', false]]);
-  const r = g.post({ action: 'submit', token: t, attend: 'N', reason: '병가', home: HOME });
+  const r = g.post({ action: 'submit', token: t, attend: 'N', reason: '병가', home: HOME, absence: f('사유서.pdf') });
   assert.ok(r.ok); assert.strictEqual(r.me.fileName, '28기_자기소개_홍길동.hwp'); assert.strictEqual(r.me.reason, '병가');
 });
 test('필수값: 참석이면 거주지·파일, 불참이면 사유', () => {
@@ -53,7 +53,7 @@ test('10MB 넘는 파일은 거부', () => {
   const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
   const big = Buffer.alloc(10 * 1024 * 1024 + 1).toString('base64');
-  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'Y', home: HOME, file: { name: 'a.pdf', mime: 'x', b64: big } }).error, 'too_big');
+  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'Y', lodge: 'N', home: HOME, file: { name: 'a.pdf', mime: 'x', b64: big } }).error, 'too_big');
 });
 test('마감 지나면 제출 거부, 조회는 됨', () => {
   const g = ready();
@@ -71,7 +71,7 @@ test('관리자: PIN 틀리면 거부, 맞으면 전원·배치·좌표', () => 
   const g = ready();
   assert.strictEqual(g.post({ action: 'list', pin: '0000' }).error, 'pin');
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
-  g.post({ action: 'submit', token: t, attend: 'Y', home: HOME, file: { name: 'a.pdf', mime: 'x', b64: 'aGk=' } });
+  g.post({ action: 'submit', token: t, attend: 'Y', lodge: 'N', home: HOME, file: { name: 'a.pdf', mime: 'x', b64: 'aGk=' } });
   assert.ok(g.post({ action: 'setPlacement', pin: '13572468', name: '홍길동', placement: '1팀 남양주영업소' }).ok);
   assert.ok(g.post({ action: 'saveCoord', pin: '13572468', key: '경기 구리시 사노동', lat: 37.63, lng: 127.14 }).ok);
   const L = g.post({ action: 'list', pin: '13572468' });
@@ -84,7 +84,7 @@ test('관리자: PIN 틀리면 거부, 맞으면 전원·배치·좌표', () => 
 test('명단 다시 저장해도 기존 회신·배치는 남고, 빠진 사람은 목록에서 빠짐', () => {
   const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
-  g.post({ action: 'submit', token: t, attend: 'N', reason: 'x' });
+  g.post({ action: 'submit', token: t, attend: 'N', reason: 'x', absence: { name: 's.pdf', mime: 'x', b64: 'aGk=' } });
   g.post({ action: 'saveRoster', pin: '13572468', rows: [{ name: '홍길동', pin4: '0567' }] });
   const L = g.post({ action: 'list', pin: '13572468' });
   assert.deepStrictEqual(L.rows.map(r => [r.name, r.attend]), [['홍길동', 'N']]);
@@ -141,4 +141,28 @@ test('파일을 미리 올렸는데 필수값이 빠지면 그 파일은 휴지�
   assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'Y', file: { name: 'a.pdf', mime: 'x', b64: 'aGk=' } }).error, 'need_home');
   assert.deepStrictEqual(Object.values(g.files).map(f => f.trashed), [true]);
   assert.strictEqual(g.post({ action: 'mine', token: t }).me.fileName, '');
+});
+
+test('부분·전체 불참은 불참사유서 필수, 부분 불참은 거주지·자기소개·숙소도', () => {
+  const g = ready();
+  const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
+  const f = n => ({ name: n, mime: 'x', b64: Buffer.from(n).toString('base64') });
+  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'N', reason: '병가' }).error, 'need_absence');
+  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'P', reason: '24일 불참', absence: f('s.pdf'), lodge: 'N', file: f('a.pdf') }).error, 'need_home');
+  assert.strictEqual(Object.values(g.files).filter(x => !x.trashed).length, 0);
+  const r = g.post({ action: 'submit', token: t, attend: 'P', reason: '24일 불참', absence: f('s.pdf'), home: HOME, lodge: 'N', file: f('a.pdf') });
+  assert.ok(r.ok); assert.strictEqual(r.me.absenceName, '28기_불참사유서_홍길동.pdf'); assert.strictEqual(r.me.fileName, '28기_자기소개_홍길동.pdf');
+  const L = g.post({ action: 'list', pin: '13572468' }).rows.find(x => x.name === '홍길동');
+  assert.strictEqual(L.attend, 'P'); assert.ok(L.absenceUrl.startsWith('https://drive/'));
+});
+test('숙소: 참석이면 필수, 희망이면 날짜 하나 이상(허용된 날짜만 저장)', () => {
+  const g = ready();
+  const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
+  const file = { name: 'a.pdf', mime: 'x', b64: 'aGk=' };
+  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'Y', home: HOME, file }).error, 'need_lodge');
+  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'Y', home: HOME, file, lodge: 'Y', lodgeDays: ['12/25'] }).error, 'need_lodge_days');
+  const r = g.post({ action: 'submit', token: t, attend: 'Y', home: HOME, file, lodge: 'Y', lodgeDays: ['12/28', '12/20', 'x'] });
+  assert.ok(r.ok); assert.strictEqual(r.me.lodge, 'Y'); assert.deepStrictEqual(r.me.lodgeDays, ['12/20', '12/28']);
+  const r2 = g.post({ action: 'submit', token: t, attend: 'Y', home: HOME, lodge: 'N' });
+  assert.ok(r2.ok); assert.deepStrictEqual(r2.me.lodgeDays, []);
 });

@@ -4,6 +4,7 @@ function makeSheet(name){
   const sh = { name, data: [], fmt: {} };
   const ensure = (r, c) => { while (sh.data.length < r) sh.data.push([]); const row = sh.data[r-1]; while (row.length < c) row.push(''); };
   sh.getLastRow = () => sh.data.length;
+  sh.getLastColumn = () => sh.data.reduce((m, r) => Math.max(m, r.length), 0);
   sh.getDataRange = () => ({ getValues: () => sh.data.map(r => r.slice()) });
   sh.appendRow = row => { sh.data.push(row.map(v => (typeof v === 'string' && /^\d+$/.test(v) && !sh.fmt.text) ? Number(v) : v)); };
   sh.setFrozenRows = () => sh;

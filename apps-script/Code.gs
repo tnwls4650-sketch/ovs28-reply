@@ -8,16 +8,20 @@
   관리자 PIN·시트 ID·폴더 ID는 '프로젝트 설정 → 스크립트 속성'(ADMIN_PIN, SHEET_ID, FOLDER_ID)에만 둡니다.
   이 파일은 공개 저장소에 사본이 올라가므로 여기에 개인정보·PIN을 쓰지 않습니다.
 
-  탭: 설정[항목,값] / 명단[이름,뒤4자리] / 회신[이름,참석,사유,시도,시군구,동,파일ID,파일URL,파일명,제출시각,배치] / 좌표[키,lat,lng]
+  탭: 설정[항목,값] / 명단[이름,뒤4자리] / 회신[이름,참석,사유,시도,시군구,동,파일ID,파일URL,파일명,제출시각,배치,사유서ID,사유서URL,사유서명,숙소,숙소일자] / 좌표[키,lat,lng]
+  참석: Y 참석 / P 부분 불참 / N 전체 불참. 부분·전체 불참은 불참사유서 파일 필수.
 */
 
 const TABS = {
   '설정': ['항목', '값'],
   '명단': ['이름', '뒤4자리'],
-  '회신': ['이름', '참석', '사유', '시도', '시군구', '동', '파일ID', '파일URL', '파일명', '제출시각', '배치'],
+  '회신': ['이름', '참석', '사유', '시도', '시군구', '동', '파일ID', '파일URL', '파일명', '제출시각', '배치', '사유서ID', '사유서URL', '사유서명', '숙소', '숙소일자'],
   '좌표': ['키', 'lat', 'lng']
 };
-const C = { name: 0, attend: 1, reason: 2, sido: 3, sigungu: 4, dong: 5, fileId: 6, fileUrl: 7, fileName: 8, at: 9, placement: 10 };
+const C = { name: 0, attend: 1, reason: 2, sido: 3, sigungu: 4, dong: 5, fileId: 6, fileUrl: 7, fileName: 8, at: 9, placement: 10, absId: 11, absUrl: 12, absName: 13, lodge: 14, lodgeDays: 15 };
+const ATTEND = ['Y', 'P', 'N'];
+const LODGE_DAYS = ['12/20', '12/23', '12/27', '12/28'];   // 숙소 지원 가능한 밤
+const UPLOADS = { file: '28기_자기소개_', absence: '28기_불참사유서_' };
 // 대상자에게 보여 주는 설정: 회신 마감일, 단체 카톡방, 연수원 이름·주소, 본사 주소, 모임 안내
 const CONFIG_KEYS = ['deadline', 'kakaoUrl', 'campusName', 'campusAddr', 'hqAddr', 'notice'];
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -35,7 +39,7 @@ function doPost(e){
   try { b = JSON.parse((e.postData && e.postData.contents) || '{}'); }
   catch(err){ return out_({ ok: false, error: 'bad_json' }); }
   // 큰 파일은 잠금 밖에서 먼저 드라이브에 올린다 (잠금을 오래 잡으면 다른 사람 요청이 밀림)
-  if(b.action === 'submit' && b.file){
+  if(b.action === 'submit' && (b.file || b.absence)){
     try { const pre = preUpload_(b); if(pre) return out_(pre); }
     catch(err){ return out_({ ok: false, error: String(err) }); }
   }
@@ -117,26 +121,36 @@ function submit_(b){
   const name = who_(b.token);
   if(!name) return { ok: false, error: 'auth' };
   if(deadlinePassed_()) return { ok: false, error: 'deadline_passed' };
-  const attend = b.attend === 'Y' || b.attend === 'N' ? b.attend : '';
-  if(!attend) return { ok: false, error: 'need_attend' };
-  const reason = b.attend === 'N' ? String(b.reason || '').trim().slice(0, 300) : '';
+  const attend = ATTEND.indexOf(b.attend) >= 0 ? b.attend : '';
+  if(!attend){ discard_(b); return { ok: false, error: 'need_attend' }; }
+  const absent = attend !== 'Y', comes = attend !== 'N';
+  const reason = absent ? String(b.reason || '').trim().slice(0, 300) : '';
+  const lodge = comes && (b.lodge === 'Y' || b.lodge === 'N') ? b.lodge : '';
+  const lodgeDays = lodge === 'Y' ? LODGE_DAYS.filter(d => (Array.isArray(b.lodgeDays) ? b.lodgeDays : []).indexOf(d) >= 0) : [];
   const h = b.home || {};
   const home = { sido: String(h.sido || '').slice(0, 20), sigungu: String(h.sigungu || '').slice(0, 30), dong: String(h.dong || '').slice(0, 30) };
   const prev = me_(name);
   const fail = e => { discard_(b); return { ok: false, error: e }; };
-  if(attend === 'N' && !reason) return fail('need_reason');
-  if(attend === 'Y' && !home.dong) return fail('need_home');
-  if(attend === 'Y' && !b.file && !prev.fileName) return fail('need_file');
+  if(absent && !reason) return fail('need_reason');
+  if(absent && !b.absence && !prev.absenceName) return fail('need_absence');
+  if(comes && !home.dong) return fail('need_home');
+  if(comes && !b.file && !prev.fileName) return fail('need_file');
+  if(comes && !lodge) return fail('need_lodge');
+  if(lodge === 'Y' && !lodgeDays.length) return fail('need_lodge_days');
 
   const r = replyRow_(name, false);
   const sh = sheet_('회신');
   const cur = sh.getDataRange().getValues()[r - 1] || [];
-  const oldId = cur[C.fileId] || '';
+  const up = b.__up || {};
+  const oldId = cur[C.fileId] || '', oldAbs = cur[C.absId] || '';
   let fileId = oldId, fileUrl = cur[C.fileUrl] || '', fileName = cur[C.fileName] || '';
-  if(b.__file){ fileId = b.__file.id; fileUrl = b.__file.url; fileName = b.__file.name; }
+  let absId = oldAbs, absUrl = cur[C.absUrl] || '', absName = cur[C.absName] || '';
+  if(up.file){ fileId = up.file.id; fileUrl = up.file.url; fileName = up.file.name; }
+  if(up.absence){ absId = up.absence.id; absUrl = up.absence.url; absName = up.absence.name; }
   sh.getRange(r, 1, 1, 10).setValues([[safe_(name), attend, safe_(reason), safe_(home.sido), safe_(home.sigungu), safe_(home.dong), fileId, fileUrl, safe_(fileName), stamp_()]]);
+  sh.getRange(r, C.absId + 1, 1, 5).setValues([[absId, absUrl, safe_(absName), lodge, lodgeDays.join(', ')]]);
   // 시트에 새 파일이 적힌 뒤에야 이전 파일을 휴지통으로
-  if(b.__file && oldId){ try { DriveApp.getFileById(oldId).setTrashed(true); } catch(err){} }
+  [[up.file, oldId], [up.absence, oldAbs]].forEach(x => { if(x[0] && x[1] && x[1] !== x[0].id){ try { DriveApp.getFileById(x[1]).setTrashed(true); } catch(err){} } });
   return { ok: true, me: me_(name) };
 }
 
@@ -145,29 +159,38 @@ function preUpload_(b){
   const name = who_(b.token);
   if(!name) return { ok: false, error: 'auth' };
   if(deadlinePassed_()) return { ok: false, error: 'deadline_passed' };
-  const b64 = String(b.file.b64 || '');
-  if(b64.length * 3 / 4 > MAX_BYTES + 3) return { ok: false, error: 'too_big' };   // 풀기 전에 크기 확인
-  const bytes = Utilities.base64Decode(b64);
-  if(bytes.length > MAX_BYTES) return { ok: false, error: 'too_big' };
-  if(!bytes.length) return { ok: false, error: 'empty_file' };
-  const ext = (String(b.file.name || '').match(/\.([A-Za-z0-9]{1,6})$/) || [, 'bin'])[1].toLowerCase();
-  const f = DriveApp.getFolderById(prop_('FOLDER_ID')).createFile(Utilities.newBlob(bytes, String(b.file.mime || 'application/octet-stream'), '28기_자기소개_' + name + '.' + ext));
-  b.__file = { id: f.getId(), url: f.getUrl(), name: f.getName() };
-  b.file = true;   // 원본 데이터는 더 들고 있지 않음
+  const blobs = {};
+  for(const key of Object.keys(UPLOADS)){
+    const x = b[key];
+    if(!x) continue;
+    const b64 = String(x.b64 || '');
+    if(b64.length * 3 / 4 > MAX_BYTES + 3) return { ok: false, error: 'too_big' };   // 풀기 전에 크기 확인
+    const bytes = Utilities.base64Decode(b64);
+    if(bytes.length > MAX_BYTES) return { ok: false, error: 'too_big' };
+    if(!bytes.length) return { ok: false, error: 'empty_file' };
+    const ext = (String(x.name || '').match(/\.([A-Za-z0-9]{1,6})$/) || [, 'bin'])[1].toLowerCase();
+    blobs[key] = Utilities.newBlob(bytes, String(x.mime || 'application/octet-stream'), UPLOADS[key] + name + '.' + ext);
+  }
+  const folder = DriveApp.getFolderById(prop_('FOLDER_ID'));
+  b.__up = {};
+  Object.keys(blobs).forEach(key => { const f = folder.createFile(blobs[key]); b.__up[key] = { id: f.getId(), url: f.getUrl(), name: f.getName() }; b[key] = true; });   // 원본 데이터는 더 들고 있지 않음
   return null;
 }
 // 미리 올린 파일이 쓰이지 못하게 되면 휴지통으로
 function discard_(b){
-  if(b && b.__file){ try { DriveApp.getFileById(b.__file.id).setTrashed(true); } catch(err){} b.__file = null; }
+  if(b && b.__up){ Object.keys(b.__up).forEach(k => { try { DriveApp.getFileById(b.__up[k].id).setTrashed(true); } catch(err){} }); b.__up = null; }
 }
 
 function me_(name){
   const rows = sheet_('회신').getDataRange().getValues();
   const x = rows.find((row, i) => i > 0 && row[C.name] === name);
-  if(!x) return { name: name, attend: '', reason: '', home: null, fileName: '', submittedAt: '' };
+  return view_(name, x || []);
+}
+function view_(name, x){
   return { name: name, attend: x[C.attend] || '', reason: x[C.reason] || '',
            home: x[C.dong] ? { sido: x[C.sido], sigungu: x[C.sigungu], dong: x[C.dong] } : null,
-           fileName: x[C.fileName] || '', submittedAt: String(x[C.at] || '') };
+           fileName: x[C.fileName] || '', absenceName: x[C.absName] || '', lodge: x[C.lodge] || '',
+           lodgeDays: String(x[C.lodgeDays] || '').split(',').map(s => s.trim()).filter(Boolean), submittedAt: String(x[C.at] || '') };
 }
 
 /* ---------- 관리자 ---------- */
@@ -187,9 +210,7 @@ function list_(){
   const replies = sheet_('회신').getDataRange().getValues();
   const rows = roster_().map(p => {
     const x = replies.find((row, i) => i > 0 && row[C.name] === p.name) || [];
-    return { name: p.name, attend: x[C.attend] || '', reason: x[C.reason] || '',
-             home: x[C.dong] ? { sido: x[C.sido], sigungu: x[C.sigungu], dong: x[C.dong] } : null,
-             fileName: x[C.fileName] || '', fileUrl: x[C.fileUrl] || '', submittedAt: String(x[C.at] || ''), placement: x[C.placement] || '' };
+    return Object.assign(view_(p.name, x), { fileUrl: x[C.fileUrl] || '', absenceUrl: x[C.absUrl] || '', placement: x[C.placement] || '' });
   });
   const coords = {};
   sheet_('좌표').getDataRange().getValues().forEach((x, i) => { if(i > 0 && x[0]) coords[x[0]] = { lat: Number(x[1]), lng: Number(x[2]) }; });
@@ -241,6 +262,8 @@ function sheet_(name){
     sh = ss.insertSheet(name);
     sh.getRange(1, 1, 1, TABS[name].length).setValues([TABS[name]]);
     sh.setFrozenRows(1);
+  } else if(sh.getLastColumn() < TABS[name].length){   // 칸이 늘어난 경우 머리글만 보탬
+    sh.getRange(1, 1, 1, TABS[name].length).setValues([TABS[name]]);
   }
   return sh;
 }
