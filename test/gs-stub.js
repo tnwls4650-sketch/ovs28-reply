@@ -22,9 +22,10 @@ function makeSheet(name){
 }
 function load(opts = {}){
   const sheets = {};
-  const ss = { getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = makeSheet(n)), getUrl: () => 'https://sheet' };
+  const ss = { getId: () => 'S', getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = makeSheet(n)), getUrl: () => 'https://sheet' };
   const files = {}; let fid = 0;
-  const props = Object.assign({ ADMIN_PIN: '1357', SHEET_ID: 'S', FOLDER_ID: 'F' }, opts.props);
+  const props = Object.assign({ ADMIN_PIN: '13572468', SHEET_ID: 'S', FOLDER_ID: 'F' }, opts.props);
+  Object.keys(props).forEach(k => { if (props[k] === null) delete props[k]; });
   const cache = {}; let now = opts.now || Date.now();
   const ctx = {
     console,
@@ -40,7 +41,7 @@ function load(opts = {}){
     CacheService: { getScriptCache: () => ({ get: k => (cache[k] && cache[k].exp > now) ? cache[k].v : null,
       put: (k, v, ttl) => { cache[k] = { v: String(v), exp: now + (ttl || 600) * 1000 }; }, remove: k => { delete cache[k]; } }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
-    LockService: { getScriptLock: () => ({ waitLock(){}, releaseLock(){} }) },
+    LockService: { getScriptLock: () => ({ waitLock(){ if (opts.lockBusy) throw new Error('Lock timeout'); }, releaseLock(){} }) },
     ContentService: { createTextOutput: s => ({ s, setMimeType(){ return this; } }), MimeType: { JSON: 'json' } },
     Date: class extends Date { constructor(...a){ a.length ? super(...a) : super(now); } static now(){ return now; } }
   };
@@ -48,6 +49,6 @@ function load(opts = {}){
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../apps-script/Code.gs'), 'utf8'), ctx);
   const post = body => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(body) } }).s);
   const get = () => JSON.parse(ctx.doGet({}).s);
-  return { post, get, sheets, files, props, advance: ms => { now += ms; } };
+  return { ctx, post, get, sheets, files, props, advance: ms => { now += ms; } };
 }
 module.exports = { load };

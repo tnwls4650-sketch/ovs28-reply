@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { load } = require('./gs-stub.js');
 const ROSTER = [{ name: '홍길동', pin4: '0567' }, { name: '김철수', pin4: '9876' }];
 const HOME = { sido: '경기', sigungu: '구리시', dong: '사노동' };
-function ready(){ const g = load(); assert.ok(g.post({ action: 'saveRoster', pin: '1357', rows: ROSTER }).ok); return g; }
+function ready(){ const g = load(); assert.ok(g.post({ action: 'saveRoster', pin: '13572468', rows: ROSTER }).ok); return g; }
 
 test('앞자리 0인 번호(0567)로 로그인 성공, 틀리면 실패', () => {
   const g = ready();
@@ -57,7 +57,7 @@ test('10MB 넘는 파일은 거부', () => {
 });
 test('마감 지나면 제출 거부, 조회는 됨', () => {
   const g = ready();
-  g.post({ action: 'setConfig', pin: '1357', deadline: '2000-01-01', kakaoUrl: 'https://open.kakao.com/o/x' });
+  g.post({ action: 'setConfig', pin: '13572468', deadline: '2000-01-01', kakaoUrl: 'https://open.kakao.com/o/x' });
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
   assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'N', reason: 'x' }).error, 'deadline_passed');
   assert.ok(g.post({ action: 'mine', token: t }).ok);
@@ -72,9 +72,9 @@ test('관리자: PIN 틀리면 거부, 맞으면 전원·배치·좌표', () => 
   assert.strictEqual(g.post({ action: 'list', pin: '0000' }).error, 'pin');
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
   g.post({ action: 'submit', token: t, attend: 'Y', home: HOME, file: { name: 'a.pdf', mime: 'x', b64: 'aGk=' } });
-  assert.ok(g.post({ action: 'setPlacement', pin: '1357', name: '홍길동', placement: '1팀 남양주영업소' }).ok);
-  assert.ok(g.post({ action: 'saveCoord', pin: '1357', key: '경기 구리시 사노동', lat: 37.63, lng: 127.14 }).ok);
-  const L = g.post({ action: 'list', pin: '1357' });
+  assert.ok(g.post({ action: 'setPlacement', pin: '13572468', name: '홍길동', placement: '1팀 남양주영업소' }).ok);
+  assert.ok(g.post({ action: 'saveCoord', pin: '13572468', key: '경기 구리시 사노동', lat: 37.63, lng: 127.14 }).ok);
+  const L = g.post({ action: 'list', pin: '13572468' });
   assert.strictEqual(L.rows.length, 2);
   const h = L.rows.find(r => r.name === '홍길동');
   assert.strictEqual(h.placement, '1팀 남양주영업소'); assert.ok(h.fileUrl.startsWith('https://drive/'));
@@ -85,16 +85,60 @@ test('명단 다시 저장해도 기존 회신·배치는 남고, 빠진 사람�
   const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
   g.post({ action: 'submit', token: t, attend: 'N', reason: 'x' });
-  g.post({ action: 'saveRoster', pin: '1357', rows: [{ name: '홍길동', pin4: '0567' }] });
-  const L = g.post({ action: 'list', pin: '1357' });
+  g.post({ action: 'saveRoster', pin: '13572468', rows: [{ name: '홍길동', pin4: '0567' }] });
+  const L = g.post({ action: 'list', pin: '13572468' });
   assert.deepStrictEqual(L.rows.map(r => [r.name, r.attend]), [['홍길동', 'N']]);
-  assert.strictEqual(g.post({ action: 'saveRoster', pin: '1357', rows: [{ name: 'a', pin4: '1' }, { name: 'a', pin4: '2222' }] }).error, 'roster');
+  assert.strictEqual(g.post({ action: 'saveRoster', pin: '13572468', rows: [{ name: 'a', pin4: '1' }, { name: 'a', pin4: '2222' }] }).error, 'roster');
 });
 test('설정: 장소 주소·모임 안내도 저장되고 대상자에게 보임', () => {
   const g = ready();
-  g.post({ action: 'setConfig', pin: '1357', deadline: '2099-12-31', kakaoUrl: 'k', campusName: '오리온 연수원', campusAddr: '경기 어딘가 1', hqAddr: '서울 용산구 백범로90다길 13', notice: '21일 08:00 본사 1층 집결' });
+  g.post({ action: 'setConfig', pin: '13572468', deadline: '2099-12-31', kakaoUrl: 'k', campusName: '오리온 연수원', campusAddr: '경기 어딘가 1', hqAddr: '서울 용산구 백범로90다길 13', notice: '21일 08:00 본사 1층 집결' });
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' });
   assert.strictEqual(t.config.campusAddr, '경기 어딘가 1');
   assert.strictEqual(t.config.notice, '21일 08:00 본사 1층 집결');
-  assert.strictEqual(g.get().config.hqAddr, '서울 용산구 백범로90다길 13');
+  assert.strictEqual(t.config.hqAddr, '서울 용산구 백범로90다길 13');
+});
+
+test('관리자 PIN 5번 틀리면 30분 동안 맞는 PIN도 거부', () => {
+  const g = ready();
+  for (let i = 0; i < 5; i++) assert.strictEqual(g.post({ action: 'list', pin: '0000000' + i }).error, 'pin');
+  assert.strictEqual(g.post({ action: 'list', pin: '13572468' }).error, 'admin_locked');
+  g.advance(30 * 60 * 1000 + 1000);
+  assert.ok(g.post({ action: 'list', pin: '13572468' }).ok);
+});
+test('ADMIN_PIN이 없으면 "null"로 들어갈 수 없음', () => {
+  const g = load({ props: { ADMIN_PIN: null } });
+  assert.strictEqual(g.post({ action: 'adminLogin', pin: 'null' }).error, 'pin');
+  assert.strictEqual(g.post({ action: 'adminLogin', pin: '' }).error, 'pin');
+});
+test('doGet은 카톡 링크·공지·주소를 주지 않음', () => {
+  const g = ready();
+  g.post({ action: 'setConfig', pin: '13572468', kakaoUrl: 'https://open.kakao.com/o/secret', notice: '비밀 공지', campusAddr: '연수원' });
+  const s = JSON.stringify(g.get());
+  assert.ok(!s.includes('secret') && !s.includes('비밀') && !s.includes('연수원'), s);
+});
+test('전체 로그인 실패 30번이면 모든 이름 잠금', () => {
+  const g = ready();
+  for (let i = 0; i < 30; i++) g.post({ action: 'login', name: '없는사람' + i, pin: '0000' });
+  assert.strictEqual(g.post({ action: 'login', name: '홍길동', pin: '0567' }).error, 'locked');
+});
+test('잠금을 못 얻으면 busy JSON으로 답함', () => {
+  const g = load({ lockBusy: true });
+  assert.strictEqual(g.post({ action: 'login', name: 'a', pin: '1111' }).error, 'busy');
+});
+test('setup은 8자리 관리자 PIN을 만들고, 4자리였으면 바꿈', () => {
+  const g = load({ props: { ADMIN_PIN: '1234', SHEET_ID: null, FOLDER_ID: null } });
+  g.ctx.setup();
+  assert.match(g.props.ADMIN_PIN, /^[0-9]{8}$/);
+});
+test('이름이 아주 길어도 정상 오류', () => {
+  const g = ready();
+  assert.strictEqual(g.post({ action: 'login', name: 'x'.repeat(500), pin: '0000' }).error, 'wrong');
+});
+test('파일을 미리 올렸는데 필수값이 빠지면 그 파일은 휴지통', () => {
+  const g = ready();
+  const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
+  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'Y', file: { name: 'a.pdf', mime: 'x', b64: 'aGk=' } }).error, 'need_home');
+  assert.deepStrictEqual(Object.values(g.files).map(f => f.trashed), [true]);
+  assert.strictEqual(g.post({ action: 'mine', token: t }).me.fileName, '');
 });

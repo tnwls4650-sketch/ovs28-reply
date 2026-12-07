@@ -95,7 +95,7 @@ main{min-width:0;display:flex;flex-direction:column;gap:18px}
 .blk b{font-weight:700}
 .blk span{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
 .blk.meal,.blk.move{color:var(--muted)}
-.blk.vip{box-shadow:inset 3px 0 0 var(--navy)}
+.blk.vip{border:1.5px solid #aebbe0}
 .exec{background:var(--t-exec)}.vip{background:var(--t-vip)}.vc{background:var(--t-vc)}.ext{background:var(--t-ext)}.field{background:var(--t-field)}.hr{background:var(--t-hr)}.meal{background:var(--t-meal)}.move{background:var(--t-move)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:14px;font-size:12px;color:var(--muted);font-weight:600}
 .legend i{display:inline-block;width:11px;height:11px;border-radius:4px;margin-right:5px;vertical-align:-1px;border:1px solid rgba(0,0,0,.06)}
@@ -275,7 +275,9 @@ const ERR = {
   need_home: '거주지를 검색해서 골라 주세요.', need_file: '자기소개 파일을 올려 주세요.',
   too_big: '파일이 10MB를 넘어요. 용량을 줄여서 올려 주세요.', empty_file: '빈 파일이에요. 다시 골라 주세요.',
   pin: '관리자 번호가 맞지 않아요.', roster: '명단에 빈 칸·중복 이름·4자리가 아닌 번호가 있어요.',
-  network: '연결이 불안정해요. 잠시 후 다시 시도해 주세요.'
+  network: '연결이 불안정해요. 잠시 후 다시 시도해 주세요.',
+  busy: '지금 접속이 몰려 있어요. 잠시 후 다시 눌러 주세요.',
+  admin_locked: '관리자 번호를 여러 번 틀려서 30분 동안 잠겼어요.'
 };
 const errText = e => ERR[e] || ('문제가 생겼어요 (' + e + ')');
 function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
@@ -368,7 +370,7 @@ function renderLogin(msg){
     $('#lb').disabled = true; $('#lb').textContent = '확인하는 중…';
     const r = await api('login', { name, pin });
     if(!r.ok){ $('#lb').disabled = false; $('#lb').textContent = '들어가기'; $('#le').textContent = errText(r.error); return; }
-    S.token = r.token; S.me = r.me; S.config = r.config || {};
+    S.token = r.token; S.me = r.me; S.config = r.config || {}; S.draft = null; S.tab = 'info';
     sessionStorage.setItem('ovs28-token', r.token);
     renderMain();
   };
@@ -508,7 +510,7 @@ function viewReply(v){
     if(D.file){ try{ file = { name: D.file.name, mime: D.file.type || 'application/octet-stream', b64: await toB64(D.file) }; }catch(x){ err.textContent = '파일을 읽지 못했어요. 다시 골라 주세요.'; btn.disabled = false; btn.textContent = '회신 보내기'; return; } }
     const r = await api('submit', { token: S.token, attend: D.attend, reason: D.reason, home: D.home, file });
     if(!r.ok){
-      if(r.error === 'auth'){ sessionStorage.removeItem('ovs28-token'); renderLogin(ERR.auth); return; }
+      if(r.error === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.draft = null; renderLogin(ERR.auth); return; }
       err.textContent = errText(r.error); btn.disabled = false; btn.textContent = '다시 보내기'; return;
     }
     S.me = r.me; S.draft = null; toast('회신을 보냈어요. 고마워요!'); renderMain();
@@ -536,7 +538,7 @@ function loadPostcode(){
 
 /* 문의 */
 function viewAsk(v){
-  const k = S.config.kakaoUrl;
+  const k = /^https?:\/\//i.test(S.config.kakaoUrl || '') ? S.config.kakaoUrl : '';
   v.innerHTML = `<div class="view"><section class="card"><div class="kick">Contact</div><h2>궁금한 게 있으면</h2><p class="sub">교육 일정·준비물·회신 관련 문의는 단체 카톡방에 남겨 주세요. 동기들도 같은 궁금증이 있을 거예요.</p>
     <div class="talk"><div class="bubble">💬</div><div>
       ${k ? `<a class="btn kakao big" href="${esc(k)}" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none">단체 카톡방 들어가기</a>`
@@ -637,7 +639,7 @@ function csv(){
   const head = ['이름','참석','불참 사유','시도','시군구','동','자기소개 파일','파일 링크','1팀 가까운 순','2팀 가까운 순','배치','제출 시각'];
   const fmtN = n => n ? n.map(x => `${x.name}(${x.km}km)`).join(' / ') : '';
   const lines = [head].concat(A.data.rows.map(r => [r.name, r.attend === 'Y' ? '참석' : r.attend === 'N' ? '불참' : '미제출', r.reason, r.home && r.home.sido, r.home && r.home.sigungu, r.home && r.home.dong, r.fileName, r.fileUrl, fmtN(near(r.home, 'team1')), fmtN(near(r.home, 'team2')), r.placement, r.submittedAt]));
-  const text = '﻿' + lines.map(l => l.map(c => `"${String(c == null ? '' : c).replace(/"/g, '""')}"`).join(',')).join('\r\n');
+  const text = '﻿' + lines.map(l => l.map(core.csvCell).join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
   a.download = `OVS28기_회신현황_${todayISO()}.csv`; a.click();

@@ -37,3 +37,11 @@ test('parseRoster: 엑셀 머리글 줄(이름/성명 + 아무 글자)은 건너
   assert.deepStrictEqual(rows, [{ name: '홍길동', pin4: '0567' }]);
   assert.deepStrictEqual(errors, []);
 });
+
+test('csvCell: 수식으로 시작하면 앞에 따옴표, 큰따옴표는 두 번', () => {
+  const q = String.fromCharCode(39);
+  assert.strictEqual(core.csvCell('=HYPERLINK("x")'), '"' + q + '=HYPERLINK(""x"")"');
+  assert.strictEqual(core.csvCell('-1'), '"' + q + '-1"');
+  assert.strictEqual(core.csvCell('홍길동'), '"홍길동"');
+  assert.strictEqual(core.csvCell(null), '""');
+});

@@ -31,6 +31,12 @@
   function dongLabel(d){
     return { sido: d.sido || '', sigungu: d.sigungu || '', dong: d.bname || d.bname1 || '' };
   }
-  const core = { haversineKm, rankOffices, parseRoster, dongLabel };
+  // 엑셀이 수식으로 실행하지 않게 = + - @ 로 시작하면 앞에 ' 를 붙이고 큰따옴표로 감싼다
+  function csvCell(v){
+    let s = String(v == null ? '' : v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  }
+  const core = { haversineKm, rankOffices, parseRoster, dongLabel, csvCell };
   if (typeof module !== 'undefined' && module.exports) module.exports = core; else root.core = core;
 })(this);

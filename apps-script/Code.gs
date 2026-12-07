@@ -22,9 +22,11 @@ const C = { name: 0, attend: 1, reason: 2, sido: 3, sigungu: 4, dong: 5, fileId:
 const CONFIG_KEYS = ['deadline', 'kakaoUrl', 'campusName', 'campusAddr', 'hqAddr', 'notice'];
 const MAX_BYTES = 10 * 1024 * 1024;
 const FAIL_LIMIT = 5, LOCK_SEC = 600, TOKEN_SEC = 6 * 3600;
+const GLOBAL_FAIL_LIMIT = 30, GLOBAL_LOCK_SEC = 3600;     // 이름 상관없이 1시간에 30번 틀리면 전체 잠금
+const ADMIN_FAIL_LIMIT = 5, ADMIN_LOCK_SEC = 1800;        // 관리자 PIN 5번 틀리면 30분 잠금
 
 function doGet(){
-  try { return out_({ ok: true, config: config_() }); }
+  try { return out_({ ok: true }); }   // 설정은 로그인한 사람에게만
   catch(err){ return out_({ ok: false, error: String(err) }); }
 }
 
@@ -32,10 +34,16 @@ function doPost(e){
   let b;
   try { b = JSON.parse((e.postData && e.postData.contents) || '{}'); }
   catch(err){ return out_({ ok: false, error: 'bad_json' }); }
+  // 큰 파일은 잠금 밖에서 먼저 드라이브에 올린다 (잠금을 오래 잡으면 다른 사람 요청이 밀림)
+  if(b.action === 'submit' && b.file){
+    try { const pre = preUpload_(b); if(pre) return out_(pre); }
+    catch(err){ return out_({ ok: false, error: String(err) }); }
+  }
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  try { lock.waitLock(20000); }
+  catch(err){ discard_(b); return out_({ ok: false, error: 'busy' }); }
   try { return out_(route_(b)); }
-  catch(err){ return out_({ ok: false, error: String(err) }); }
+  catch(err){ discard_(b); return out_({ ok: false, error: String(err) }); }
   finally { lock.releaseLock(); }
 }
 
@@ -45,7 +53,15 @@ function route_(b){
     case 'mine':   { const n = who_(b.token); return n ? { ok: true, me: me_(n), config: config_() } : { ok: false, error: 'auth' }; }
     case 'submit': return submit_(b);
   }
-  if(String(b.pin || '') !== String(prop_('ADMIN_PIN'))) return { ok: false, error: 'pin' };
+  const cache = CacheService.getScriptCache();
+  const afails = parseInt(cache.get('adminfail') || '0', 10);
+  if(afails >= ADMIN_FAIL_LIMIT) return { ok: false, error: 'admin_locked' };
+  const real = prop_('ADMIN_PIN');
+  if(!real || String(b.pin || '') !== String(real)){
+    cache.put('adminfail', String(afails + 1), ADMIN_LOCK_SEC);
+    return { ok: false, error: 'pin' };
+  }
+  cache.remove('adminfail');
   switch(b.action){
     case 'adminLogin':   return { ok: true, config: config_() };
     case 'saveRoster':   return saveRoster_(b.rows);
@@ -74,13 +90,15 @@ function route_(b){
 
 /* ---------- 대상자 ---------- */
 function login_(b){
-  const name = String(b.name || '').trim(), pin = String(b.pin || '').trim();
+  const name = String(b.name || '').trim().slice(0, 40), pin = String(b.pin || '').trim().slice(0, 10);
   const cache = CacheService.getScriptCache(), fk = 'fail:' + name;
   const fails = parseInt(cache.get(fk) || '0', 10);
-  if(fails >= FAIL_LIMIT) return { ok: false, error: 'locked' };
+  const gfails = parseInt(cache.get('loginfail') || '0', 10);
+  if(fails >= FAIL_LIMIT || gfails >= GLOBAL_FAIL_LIMIT) return { ok: false, error: 'locked' };
   const person = roster_().find(p => p.name === name);
   if(!person || person.pin4 !== pin){
     if(name) cache.put(fk, String(fails + 1), LOCK_SEC);
+    cache.put('loginfail', String(gfails + 1), GLOBAL_LOCK_SEC);
     return { ok: false, error: fails + 1 >= FAIL_LIMIT ? 'locked' : 'wrong' };
   }
   cache.remove(fk);
@@ -101,29 +119,46 @@ function submit_(b){
   if(deadlinePassed_()) return { ok: false, error: 'deadline_passed' };
   const attend = b.attend === 'Y' || b.attend === 'N' ? b.attend : '';
   if(!attend) return { ok: false, error: 'need_attend' };
-  const reason = String(b.reason || '').trim().slice(0, 300);
+  const reason = b.attend === 'N' ? String(b.reason || '').trim().slice(0, 300) : '';
   const h = b.home || {};
   const home = { sido: String(h.sido || '').slice(0, 20), sigungu: String(h.sigungu || '').slice(0, 30), dong: String(h.dong || '').slice(0, 30) };
   const prev = me_(name);
-  if(attend === 'N' && !reason) return { ok: false, error: 'need_reason' };
-  if(attend === 'Y' && !home.dong) return { ok: false, error: 'need_home' };
-  if(attend === 'Y' && !b.file && !prev.fileName) return { ok: false, error: 'need_file' };
+  const fail = e => { discard_(b); return { ok: false, error: e }; };
+  if(attend === 'N' && !reason) return fail('need_reason');
+  if(attend === 'Y' && !home.dong) return fail('need_home');
+  if(attend === 'Y' && !b.file && !prev.fileName) return fail('need_file');
 
   const r = replyRow_(name, false);
   const sh = sheet_('회신');
   const cur = sh.getDataRange().getValues()[r - 1] || [];
-  let fileId = cur[C.fileId] || '', fileUrl = cur[C.fileUrl] || '', fileName = cur[C.fileName] || '';
-  if(b.file){
-    const bytes = Utilities.base64Decode(String(b.file.b64 || ''));
-    if(bytes.length > MAX_BYTES) return { ok: false, error: 'too_big' };
-    if(!bytes.length) return { ok: false, error: 'empty_file' };
-    const ext = (String(b.file.name || '').match(/\.([A-Za-z0-9]{1,6})$/) || [, 'bin'])[1].toLowerCase();
-    const f = DriveApp.getFolderById(prop_('FOLDER_ID')).createFile(Utilities.newBlob(bytes, String(b.file.mime || 'application/octet-stream'), '28기_자기소개_' + name + '.' + ext));
-    if(fileId){ try { DriveApp.getFileById(fileId).setTrashed(true); } catch(err){} }
-    fileId = f.getId(); fileUrl = f.getUrl(); fileName = f.getName();
-  }
+  const oldId = cur[C.fileId] || '';
+  let fileId = oldId, fileUrl = cur[C.fileUrl] || '', fileName = cur[C.fileName] || '';
+  if(b.__file){ fileId = b.__file.id; fileUrl = b.__file.url; fileName = b.__file.name; }
   sh.getRange(r, 1, 1, 10).setValues([[safe_(name), attend, safe_(reason), safe_(home.sido), safe_(home.sigungu), safe_(home.dong), fileId, fileUrl, safe_(fileName), stamp_()]]);
+  // 시트에 새 파일이 적힌 뒤에야 이전 파일을 휴지통으로
+  if(b.__file && oldId){ try { DriveApp.getFileById(oldId).setTrashed(true); } catch(err){} }
   return { ok: true, me: me_(name) };
+}
+
+// 잠금 밖: 본인 확인·마감·크기 확인 후 드라이브에 새 파일을 만들어 b.__file에 둔다. 문제가 있으면 오류 객체를 돌려준다.
+function preUpload_(b){
+  const name = who_(b.token);
+  if(!name) return { ok: false, error: 'auth' };
+  if(deadlinePassed_()) return { ok: false, error: 'deadline_passed' };
+  const b64 = String(b.file.b64 || '');
+  if(b64.length * 3 / 4 > MAX_BYTES + 3) return { ok: false, error: 'too_big' };   // 풀기 전에 크기 확인
+  const bytes = Utilities.base64Decode(b64);
+  if(bytes.length > MAX_BYTES) return { ok: false, error: 'too_big' };
+  if(!bytes.length) return { ok: false, error: 'empty_file' };
+  const ext = (String(b.file.name || '').match(/\.([A-Za-z0-9]{1,6})$/) || [, 'bin'])[1].toLowerCase();
+  const f = DriveApp.getFolderById(prop_('FOLDER_ID')).createFile(Utilities.newBlob(bytes, String(b.file.mime || 'application/octet-stream'), '28기_자기소개_' + name + '.' + ext));
+  b.__file = { id: f.getId(), url: f.getUrl(), name: f.getName() };
+  b.file = true;   // 원본 데이터는 더 들고 있지 않음
+  return null;
+}
+// 미리 올린 파일이 쓰이지 못하게 되면 휴지통으로
+function discard_(b){
+  if(b && b.__file){ try { DriveApp.getFileById(b.__file.id).setTrashed(true); } catch(err){} b.__file = null; }
 }
 
 function me_(name){
@@ -218,7 +253,7 @@ function setup(){
   const p = PropertiesService.getScriptProperties();
   if(!p.getProperty('SHEET_ID')) p.setProperty('SHEET_ID', SpreadsheetApp.create('OVS28기 회신 저장소').getId());
   if(!p.getProperty('FOLDER_ID')) p.setProperty('FOLDER_ID', DriveApp.createFolder('OVS28기 자기소개 파일').getId());
-  if(!p.getProperty('ADMIN_PIN')) p.setProperty('ADMIN_PIN', String(Math.floor(1000 + Math.random() * 9000)));
+  if(!/^\d{8,}$/.test(p.getProperty('ADMIN_PIN') || '')) p.setProperty('ADMIN_PIN', String(Math.floor(10000000 + Math.random() * 90000000)));
   Object.keys(TABS).forEach(sheet_);
   console.log('관리자 PIN: ' + p.getProperty('ADMIN_PIN') + ' / 시트: ' + book_().getUrl());
 }
