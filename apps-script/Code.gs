@@ -18,6 +18,8 @@ const TABS = {
   '좌표': ['키', 'lat', 'lng']
 };
 const C = { name: 0, attend: 1, reason: 2, sido: 3, sigungu: 4, dong: 5, fileId: 6, fileUrl: 7, fileName: 8, at: 9, placement: 10 };
+// 대상자에게 보여 주는 설정: 회신 마감일, 단체 카톡방, 연수원 이름·주소, 본사 주소, 모임 안내
+const CONFIG_KEYS = ['deadline', 'kakaoUrl', 'campusName', 'campusAddr', 'hqAddr', 'notice'];
 const MAX_BYTES = 10 * 1024 * 1024;
 const FAIL_LIMIT = 5, LOCK_SEC = 600, TOKEN_SEC = 6 * 3600;
 
@@ -49,8 +51,7 @@ function route_(b){
     case 'saveRoster':   return saveRoster_(b.rows);
     case 'list':         return list_();
     case 'setConfig':
-      setSetting_('deadline', String(b.deadline || '').slice(0, 10));
-      setSetting_('kakaoUrl', String(b.kakaoUrl || '').slice(0, 300));
+      CONFIG_KEYS.forEach(k => { if(b[k] !== undefined) setSetting_(k, String(b[k] || '').slice(0, k === 'deadline' ? 10 : 300)); });
       return { ok: true, config: config_() };
     case 'setPlacement': {
       const r = replyRow_(String(b.name || '').trim(), true);
@@ -178,7 +179,9 @@ function replyRow_(name, mustExist){
 function config_(){
   const s = {};
   sheet_('설정').getDataRange().getValues().forEach((x, i) => { if(i > 0) s[x[0]] = String(x[1] || ''); });
-  return { deadline: s.deadline || '', kakaoUrl: s.kakaoUrl || '' };
+  const o = {};
+  CONFIG_KEYS.forEach(k => { o[k] = s[k] || ''; });
+  return o;
 }
 function setSetting_(k, v){
   const sh = sheet_('설정'), rows = sh.getDataRange().getValues();

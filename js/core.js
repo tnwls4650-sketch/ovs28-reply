@@ -20,7 +20,7 @@
       const m = line.match(/^([^\t,\d]+?)\s*[\t,]?\s*([\d\s\-]*)$/);
       const name = m ? m[1].trim() : line;
       const digits = m ? m[2].replace(/\D/g, '') : '';
-      if (!name || /^(이름|성명)$/.test(name)) return;           // 머리글 줄 무시
+      if (!name || /^(이름|성명)([\s,]|$)/.test(line)) return;   // 머리글 줄 무시
       if (digits.length < 4){ errors.push(name + ': 번호 4자리가 없어요'); return; }
       if (seen[name]){ errors.push('중복: ' + name); return; }
       seen[name] = 1;

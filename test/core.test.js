@@ -32,3 +32,8 @@ test('dongLabel: 다음 우편번호 결과에서 동까지만', () => {
   assert.deepStrictEqual(core.dongLabel({sido:'경기',sigungu:'구리시',bname:'사노동',bname1:'',roadAddress:'경기 구리시 동구릉로442번길 13'}), {sido:'경기',sigungu:'구리시',dong:'사노동'});
   assert.deepStrictEqual(core.dongLabel({sido:'충남',sigungu:'아산시',bname:'',bname1:'음봉면',roadAddress:'x'}), {sido:'충남',sigungu:'아산시',dong:'음봉면'});
 });
+test('parseRoster: 엑셀 머리글 줄(이름/성명 + 아무 글자)은 건너뜀', () => {
+  const { rows, errors } = core.parseRoster('이름\t휴대폰\n성명, 연락처\n홍길동\t010-1234-0567');
+  assert.deepStrictEqual(rows, [{ name: '홍길동', pin4: '0567' }]);
+  assert.deepStrictEqual(errors, []);
+});

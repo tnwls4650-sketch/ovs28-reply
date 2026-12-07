@@ -90,3 +90,11 @@ test('명단 다시 저장해도 기존 회신·배치는 남고, 빠진 사람�
   assert.deepStrictEqual(L.rows.map(r => [r.name, r.attend]), [['홍길동', 'N']]);
   assert.strictEqual(g.post({ action: 'saveRoster', pin: '1357', rows: [{ name: 'a', pin4: '1' }, { name: 'a', pin4: '2222' }] }).error, 'roster');
 });
+test('설정: 장소 주소·모임 안내도 저장되고 대상자에게 보임', () => {
+  const g = ready();
+  g.post({ action: 'setConfig', pin: '1357', deadline: '2099-12-31', kakaoUrl: 'k', campusName: '오리온 연수원', campusAddr: '경기 어딘가 1', hqAddr: '서울 용산구 백범로90다길 13', notice: '21일 08:00 본사 1층 집결' });
+  const t = g.post({ action: 'login', name: '홍길동', pin: '0567' });
+  assert.strictEqual(t.config.campusAddr, '경기 어딘가 1');
+  assert.strictEqual(t.config.notice, '21일 08:00 본사 1층 집결');
+  assert.strictEqual(g.get().config.hqAddr, '서울 용산구 백범로90다길 13');
+});
