@@ -186,8 +186,7 @@ textarea{min-height:84px;resize:vertical}
 .login .hero{max-width:1180px;margin:0 auto;padding:12px 22px 70px;position:relative;z-index:1}
 .login .hero h1{font:700 clamp(28px,4.2vw,44px)/1.2 var(--title);margin:8px 0 10px}
 .login .hero h1 em{font-style:normal;color:var(--gold)}
-.ci{margin-left:auto;background:#fff;border-radius:10px;padding:7px 12px;display:flex;align-items:center}
-.ci img{height:20px;width:auto;display:block}
+.ci{margin-left:auto;height:24px;width:auto;display:block}
 .login .box{max-width:440px;width:calc(100% - 32px);margin:-46px auto 40px;position:relative;z-index:2}
 .login .box .card{padding:26px}
 .login .fg{margin-bottom:14px}
@@ -377,12 +376,12 @@ const S = { token: sessionStorage.getItem('ovs28-token'), me: null, config: {}, 
 
 function band(right){
   return `${PRACTICE ? '<div class="practice">연습 모드 · 저장소에 연결되지 않았어요 (이 브라우저에만 저장)</div>' : ''}
-  <div class="band"><div class="in"><div class="mark">28</div><div class="tt"><small>OVS 28기 신입사원</small><b>${esc(ADMIN ? '입문교육 회신 관리' : '입문교육 안내')}</b></div>${right || ''}</div></div>`;
+  <div class="band"><div class="in"><div class="tt"><small>OVS 28기 신입사원</small><b>${esc(ADMIN ? '입문교육 회신 관리' : '입문교육 안내')}</b></div>${right || ''}</div></div>`;
 }
 
 function renderLogin(msg){
   app.innerHTML = `<div class="login">
-    <div>${band('<span class="ci"><img src="img/ci_en.png" alt="ORION"></span>')}<div class="band" style="margin-top:-1px"><div class="hero">
+    <div>${band('<img class="ci" src="img/orion-ci-white.png" alt="ORION">')}<div class="band" style="margin-top:-1px"><div class="hero">
       <div class="kick" style="color:var(--gold)">12.21 – 12.29</div>
       <h1>입사를 축하해요!<br><em>입문교육</em>에서 만나요</h1>
     </div></div></div>
