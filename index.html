@@ -72,7 +72,7 @@ main{min-width:0;display:flex;flex-direction:column;gap:18px}
 .kick{font:600 12px var(--geo);color:var(--amber);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
 
 /* 안내: 인사 + 요약 */
-.hello{display:block}
+.hello{display:block;background:linear-gradient(135deg,var(--gold-soft),#fff8ea);border-color:#f1dcae}
 .hello .big{font:700 26px/1.3 var(--title);margin:0 0 8px;color:var(--ink)}
 .hello p{margin:0;color:var(--muted)}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -424,7 +424,7 @@ const dLabel = n => n == null ? '' : n > 0 ? 'D-' + n : n === 0 ? 'D-DAY' : '지
 const fmtDate = iso => { if(!iso) return ''; const [, m, d] = iso.split('-').map(Number); const w = '일월화수목금토'[new Date(iso + 'T00:00:00Z').getUTCDay()]; return `${m}/${d}(${w})`; };
 const homeText = h => h && h.dong ? [h.sido, h.sigungu, h.dong].filter(Boolean).join(' ') : '';
 const DEADLINE = () => S.config.deadline || SC.deadline;
-const FORM_URL = 'forms/28' + '기_교육불참사유서.docx';
+const FORM_URL = 'forms/28' + '기_교육불참사유서.docx?v=2';
 const ATT = { Y: '참석', P: '부분 불참', N: '전체 불참' };
 const sizeText = f => f.size < 102400 ? Math.max(1, Math.round(f.size / 1024)) + 'KB' : (f.size / 1048576).toFixed(1) + 'MB';
 const lodgeText = r => r.lodge === 'Y' ? '희망 · ' + (r.lodgeDays || []).join(', ') : r.lodge === 'N' ? '필요 없음' : '';
