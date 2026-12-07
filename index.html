@@ -137,7 +137,7 @@ a.place:hover{border-color:var(--gold);box-shadow:var(--shadow)}
 .fg>label,.fg>.lab{font-weight:700;font-size:14.5px}
 .fg .help{font-size:12.5px;color:var(--muted);margin-top:-4px}
 .req{color:var(--warn);margin-left:3px}
-.form>.fg>.lab::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--gold);margin-right:8px;vertical-align:2px}
+.form>.fg>.lab::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--navy);margin-right:8px;vertical-align:2px}
 .bl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
 .bl li{position:relative;padding-left:12px}
 .bl li::before{content:"·";position:absolute;left:2px;font-weight:800}
@@ -435,7 +435,7 @@ const S = { token: sessionStorage.getItem('ovs28-token'), me: null, config: {}, 
 
 function band(right){
   return `${PRACTICE ? '<div class="practice">연습 모드 · 저장소에 연결되지 않았어요 (이 브라우저에만 저장)</div>' : ''}
-  <div class="band"><div class="in"><div class="mark" aria-hidden="true"></div><div class="tt"><small>OVS 28기 신입사원</small><b>${esc(ADMIN ? '입문교육 회신 관리' : '입문교육 안내')}</b></div>${right || ''}</div></div>`;
+  <div class="band"><div class="in"><div class="mark" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10 12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></div><div class="tt"><small>OVS 28기 신입사원</small><b>${esc(ADMIN ? '입문교육 회신 관리' : '입문교육 안내')}</b></div>${right || ''}</div></div>`;
 }
 
 function renderLogin(msg){
@@ -595,8 +595,7 @@ function viewReply(v){
     ${submitted()
       ? `<div class="status ok"><span class="ic">✅</span><div>제출 완료<small>${esc(me.submittedAt)} 제출 · ${lock ? '마감 · 수정 불가' : `${esc(due)}까지 수정 가능`}</small></div></div>`
       : `<div class="status wait"><span class="ic">⏳</span><div>미제출 · ${esc(due)}까지 제출 필수</div></div>`}
-    <section class="card"><div class="kick">Submit</div><h2>사전제출</h2>
-    <ul class="bl sub" style="margin:4px 0 18px"><li>본인·교육 담당자만 열람 가능</li><li><b style="color:var(--warn)">${esc(due)}까지 제출 필수</b></li></ul>
+    <section class="card"><div class="kick">Submit</div><h2 style="margin-bottom:18px">사전제출 <small style="font-size:14px;font-weight:500;color:var(--muted)">(본인·교육 담당자만 열람 가능)</small></h2>
     <form class="form" id="rf">
       <div class="fg"><span class="lab">교육 참석 여부<span class="req">*</span></span>
         <div class="choice three" role="radiogroup">${opt('Y', '참석')}${opt('P', '부분 불참', '일부 일정만 참석')}${opt('N', '전체 불참', '교육 전체 불참')}</div>
