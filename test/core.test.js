@@ -1,0 +1,34 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const core = require('../js/core.js');
+const OFFICES = require('../data/offices.js');
+
+test('haversineKm 서울시청-구리 사노동 15~22km', () => {
+  const km = core.haversineKm({lat:37.5663,lng:126.9779}, {lat:37.6350,lng:127.1427});
+  assert.ok(km > 15 && km < 22, km);
+});
+test('rankOffices: 가까운 순, 소수 1자리', () => {
+  const r = core.rankOffices({lat:35.2,lng:129.0}, OFFICES.team2);
+  assert.strictEqual(r[0].name, '부산');
+  assert.ok(r.every((x,i) => i === 0 || r[i-1].km <= x.km));
+  assert.strictEqual(r[0].km, Math.round(r[0].km*10)/10);
+});
+test('1팀 후보는 경인·동부 6곳만', () => {
+  assert.deepStrictEqual(OFFICES.team1.map(o=>o.name), ['수원·성남영업소','안산영업소','인천영업소','남양주영업소','원주영업소','강릉영업소']);
+  assert.strictEqual(OFFICES.team2.length, 7);
+});
+test('parseRoster: 탭·쉼표·전체번호, 앞자리 0 유지', () => {
+  const {rows, errors} = core.parseRoster('홍길동\t010-1234-0567\n 김철수 , 9876');
+  assert.deepStrictEqual(rows, [{name:'홍길동',pin4:'0567'},{name:'김철수',pin4:'9876'}]);
+  assert.deepStrictEqual(errors, []);
+});
+test('parseRoster: 중복 이름·4자리 미만은 오류', () => {
+  const {rows, errors} = core.parseRoster('홍길동 1111\n홍길동 2222\n이몽룡 12');
+  assert.deepStrictEqual(rows.map(r=>r.name), ['홍길동']);
+  assert.ok(errors.includes('중복: 홍길동'));
+  assert.ok(errors.some(e => e.includes('이몽룡')));
+});
+test('dongLabel: 다음 우편번호 결과에서 동까지만', () => {
+  assert.deepStrictEqual(core.dongLabel({sido:'경기',sigungu:'구리시',bname:'사노동',bname1:'',roadAddress:'경기 구리시 동구릉로442번길 13'}), {sido:'경기',sigungu:'구리시',dong:'사노동'});
+  assert.deepStrictEqual(core.dongLabel({sido:'충남',sigungu:'아산시',bname:'',bname1:'음봉면',roadAddress:'x'}), {sido:'충남',sigungu:'아산시',dong:'음봉면'});
+});
