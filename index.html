@@ -13,7 +13,6 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Caveat:wght@600;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 /* 온보딩 노트와 같은 결: 사옥 야경 네이비(머리 띠에만) + 창문 불빛 금색 + 차가운 흰색 */
@@ -22,7 +21,7 @@
   --paper:#f5f6f9; --card:#fff; --ink:#1b2333; --muted:#69707f; --line:#e3e6ee; --line2:#eef0f5;
   --ok:#2f7d5b; --ok-soft:#e3f3ea; --warn:#b4462f; --warn-soft:#fbe7e1;
   --t-exec:#fff2cc; --t-vip:#e2e8f7; --t-vc:#fce4d6; --t-ext:#ddebf7; --t-field:#e2efda; --t-hr:#eef0f4; --t-meal:#f6f6f7; --t-move:#f6f6f7;
-  --title:"Caveat","Gaegu",cursive; --geo:"Pretendard Variable","Pretendard",sans-serif; --body:"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --title:"Pretendard Variable","Pretendard",sans-serif; --geo:"Pretendard Variable","Pretendard",sans-serif; --body:"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
   --r:16px; --shadow:0 1px 2px rgba(19,33,63,.06),0 6px 18px rgba(19,33,63,.07);
   --safe-b:env(safe-area-inset-bottom,0px);
 }
@@ -33,7 +32,7 @@ button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
 a{color:var(--amber)}
 [hidden]{display:none!important}
-.h{font-family:var(--title);font-weight:700;letter-spacing:-.015em}
+.h{font-family:var(--title);font-weight:700;letter-spacing:-.02em}
 :focus-visible{outline:2.5px solid var(--gold);outline-offset:2px}
 
 /* ── 머리 띠 (남색은 여기만) ── */
@@ -44,7 +43,7 @@ a{color:var(--amber)}
 .mark{width:40px;height:40px;border-radius:12px;background:var(--gold);color:var(--navy);display:grid;place-items:center;font:600 15px var(--geo);flex:none}
 .band .tt{flex:1;min-width:0}
 .band .tt small{display:block;color:#c9d1e6;font-size:12px;font-weight:600;letter-spacing:.04em}
-.band .tt b{display:block;font:600 19px var(--title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.band .tt b{display:block;font:700 19px var(--title);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .who{display:flex;align-items:center;gap:8px;font-size:13px;color:#dfe5f3}
 .who .chip{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:5px 12px;color:#fff;font-weight:700}
 .ghost{background:none;border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600}
@@ -68,13 +67,13 @@ main{min-width:0;display:flex;flex-direction:column;gap:18px}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:22px}
-.card>h2{margin:0 0 4px;font:600 19px var(--title)}
+.card>h2{margin:0 0 4px;font:700 19px var(--title)}
 .card>.sub{margin:0 0 16px;color:var(--muted);font-size:13.5px}
 .kick{font:600 12px var(--geo);color:var(--amber);letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
 
 /* 안내: 인사 + 요약 */
 .hello{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
-.hello .big{font:600 26px/1.3 var(--title);margin:0 0 8px}
+.hello .big{font:700 26px/1.3 var(--title);margin:0 0 8px}
 .hello p{margin:0;color:var(--muted)}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fact{border:1px solid var(--line);border-radius:14px;padding:12px 14px}
@@ -110,7 +109,7 @@ main{min-width:0;display:flex;flex-direction:column;gap:18px}
 .dchip.on{border-color:var(--gold);background:var(--gold-soft)}
 .daylist{display:none;flex-direction:column;gap:8px}
 .dayhead{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
-.dayhead b{font:600 18px var(--title)}
+.dayhead b{font:700 18px var(--title)}
 .dayhead span{font-size:12.5px;color:var(--amber);font-weight:700}
 .row{display:grid;grid-template-columns:62px 1fr;gap:10px;align-items:stretch}
 .row time{font-size:12.5px;font-weight:700;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:10px;text-align:right}
@@ -120,7 +119,7 @@ main{min-width:0;display:flex;flex-direction:column;gap:18px}
 .places{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
 .place{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
 .place .tag{align-self:flex-start;font-size:11.5px;font-weight:800;color:var(--amber);background:var(--gold-soft);border-radius:999px;padding:2px 9px}
-.place b{font:600 17px var(--title)}
+.place b{font:700 17px var(--title)}
 .place p{margin:0;font-size:13.5px;color:var(--muted)}
 .place a{font-size:13px;font-weight:700;text-decoration:none}
 
@@ -169,7 +168,7 @@ textarea{min-height:84px;resize:vertical}
 .login{min-height:100vh;min-height:100dvh;display:grid;grid-template-rows:auto 1fr}
 .login .band .in{padding:22px}
 .login .hero{max-width:1180px;margin:0 auto;padding:12px 22px 70px;position:relative;z-index:1}
-.login .hero h1{font:600 clamp(28px,4.2vw,44px)/1.2 var(--title);margin:8px 0 10px}
+.login .hero h1{font:700 clamp(28px,4.2vw,44px)/1.2 var(--title);margin:8px 0 10px}
 .login .hero h1 em{font-style:normal;color:var(--gold)}
 .login .hero p{margin:0;color:#c9d1e6;max-width:520px}
 .login .box{max-width:440px;width:calc(100% - 32px);margin:-46px auto 40px;position:relative;z-index:2}
@@ -183,7 +182,7 @@ textarea{min-height:84px;resize:vertical}
 .modal{position:fixed;inset:0;background:rgba(19,33,63,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
 .sheet{background:#fff;border-radius:18px;width:min(520px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden}
 .sheet header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
-.sheet header b{font:600 17px var(--title)}
+.sheet header b{font:700 17px var(--title)}
 .sheet .x{border:0;background:var(--line2);border-radius:10px;width:34px;height:34px;font-size:18px}
 #postcode{height:470px}
 
@@ -218,7 +217,7 @@ textarea{min-height:84px;resize:vertical}
 .mcards{display:none;flex-direction:column;gap:10px}
 .mcard{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;font-size:13.5px}
 .mcard .top{display:flex;justify-content:space-between;align-items:center}
-.mcard .top b{font:600 17px var(--title)}
+.mcard .top b{font:700 17px var(--title)}
 
 /* ── 휴대폰(앱) 배치 ── */
 @media (max-width:899px){
