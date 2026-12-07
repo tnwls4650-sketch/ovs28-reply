@@ -424,7 +424,7 @@ const dLabel = n => n == null ? '' : n > 0 ? 'D-' + n : n === 0 ? 'D-DAY' : '지
 const fmtDate = iso => { if(!iso) return ''; const [, m, d] = iso.split('-').map(Number); const w = '일월화수목금토'[new Date(iso + 'T00:00:00Z').getUTCDay()]; return `${m}/${d}(${w})`; };
 const homeText = h => h && h.dong ? [h.sido, h.sigungu, h.dong].filter(Boolean).join(' ') : '';
 const DEADLINE = () => S.config.deadline || SC.deadline;
-const FORM_URL = 'forms/28' + '기_교육불참사유서.docx?v=2';
+const FORM_URL = 'forms/28' + '기_교육불참사유서.docx?v=3';
 const ATT = { Y: '참석', P: '부분 불참', N: '전체 불참' };
 const sizeText = f => f.size < 102400 ? Math.max(1, Math.round(f.size / 1024)) + 'KB' : (f.size / 1048576).toFixed(1) + 'MB';
 const lodgeText = r => r.lodge === 'Y' ? '희망 · ' + (r.lodgeDays || []).join(', ') : r.lodge === 'N' ? '필요 없음' : '';
