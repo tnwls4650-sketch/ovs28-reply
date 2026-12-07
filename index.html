@@ -254,6 +254,10 @@ textarea{min-height:84px;resize:vertical}
 .sheet{background:#fff;border-radius:18px;width:min(520px,100%);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden}
 .sheet header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
 .sheet header b{font:700 17px var(--title)}
+.sheet.map{width:min(760px,100%)}
+.sheet.map iframe{border:0;width:100%;height:min(60dvh,480px);display:block}
+.mapaddr{padding:10px 16px;font-size:13px;color:var(--muted)}
+button.place{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
 .sheet .x{border:0;background:var(--line2);border-radius:10px;width:34px;height:34px;font-size:18px}
 #postcode{height:470px}
 
@@ -516,10 +520,11 @@ function viewInfo(v){
       <div class="daychips" role="tablist">${SC.days.map((d, i) => `<button class="dchip${i === S.day ? ' on' : ''}" data-day="${i}" role="tab" aria-selected="${i === S.day}"><small>${esc(d.w)}</small><b>${esc(d.d)}</b><small>${esc(d.p)}</small></button>`).join('')}</div>
       <div class="daylist">${dayList(S.day)}</div>
     </section>
-    <section class="card"><div class="kick">Place</div><h2>교육 장소</h2><ul class="bl sub" style="margin:4px 0 14px"><li>카드 클릭 시 지도에서 위치 확인</li></ul>
+    <section class="card"><div class="kick">Place</div><h2 style="margin-bottom:14px">교육 장소</h2>
       <div class="places">${places()}</div></section>
   </div>`;
   v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = +b.dataset.day; viewInfo(v); });
+  v.querySelectorAll('[data-map]').forEach(b => b.onclick = () => openMap(SC.places[+b.dataset.map]));
 }
 function ttGrid(){
   const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
@@ -555,11 +560,23 @@ function dayList(i){
     list.map(b => `<div class="row"><time>${esc(b.s)}</time><div class="blk ${b.type}"><b>${esc(b.t)}</b></div></div>`).join('');
 }
 function places(){
-  const map = q => 'https://map.naver.com/p/search/' + encodeURIComponent(q);
-  return SC.places.map(p => {
+  return SC.places.map((p, i) => {
     const inner = `<span class="tag">${esc(p.d)}</span><b>${esc(p.name)}</b>${p.where ? `<p>${esc(p.where)}</p>` : ''}`;
-    return p.q ? `<a class="place" href="${map(p.q)}" target="_blank" rel="noopener">${inner}<span class="go">지도에서 보기 ↗</span></a>` : `<div class="place">${inner}</div>`;
+    return p.q ? `<button type="button" class="place" data-map="${i}">${inner}<span class="go">지도에서 보기</span></button>` : `<div class="place">${inner}</div>`;
   }).join('');
+}
+function openMap(p){
+  const m = document.createElement('div');
+  m.className = 'modal';
+  m.innerHTML = `<div class="sheet map" role="dialog" aria-modal="true" aria-label="${esc(p.name)} 지도"><header><b>${esc(p.name)}</b><button class="x" aria-label="닫기">×</button></header>
+    <iframe src="https://maps.google.com/maps?hl=ko&z=16&output=embed&q=${encodeURIComponent(p.q)}" title="${esc(p.name)} 지도" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    <div class="mapaddr">📍 ${esc(p.where || p.q)}</div></div>`;
+  document.body.appendChild(m);
+  const close = () => { m.remove(); document.removeEventListener('keydown', esc_); };
+  const esc_ = e => { if(e.key === 'Escape') close(); };
+  document.addEventListener('keydown', esc_);
+  m.querySelector('.x').onclick = close;
+  m.onclick = e => { if(e.target === m) close(); };
 }
 
 /* 사전제출 */
