@@ -1,8 +1,8 @@
-/* 교육 일정 — 일정안 페이지(https://claude.ai/artifact/7vuh1QvNoEDKnmGyfKXNsN) 12/7 최신본에서 옮김.
+/* 교육 일정 — 일정안 페이지(https://claude.ai/artifact/7vuh1QvNoEDKnmGyfKXNsN) 12/9 최종본(PDF)에서 옮김.
    일정이 바뀌면 이 파일만 고치면 된다. type: exec 오리온 이해 · vip 회장님/부회장님 · vc Value chain · ext 기본역량 · field 현장 · hr 운영 · meal 식사 · move 이동
    open: true 면 끝나는 시간 없이 "17:30~" 로 보여 준다. */
 window.SCHEDULE = {
-  updated: "2026-12-07",
+  updated: "2026-12-09",
   deadline: "2026-12-16",
   days: [
     { d: "12/21", w: "월", p: "연수원" },
@@ -25,15 +25,15 @@ window.SCHEDULE = {
     { day: 1, s: "13:00", e: "14:30", t: "R&D·품질안전", type: "vc" },
     { day: 1, s: "14:30", e: "16:00", t: "영업 이해", type: "vc" },
     { day: 1, s: "16:00", e: "18:00", t: "업무기본기", type: "ext" },
-    { day: 2, s: "08:30", e: "10:00", t: "청주공장 이동", type: "move" },
-    { day: 2, s: "10:00", e: "12:00", t: "생산 이해", type: "vc" },
+    { day: 2, s: "08:30", e: "10:30", t: "청주공장 이동", type: "move" },
+    { day: 2, s: "10:30", e: "12:00", t: "생산 이해", type: "vc" },
     { day: 2, s: "12:00", e: "13:00", t: "중식", type: "meal" },
     { day: 2, s: "13:00", e: "13:30", t: "청주공장 소개", type: "field" },
     { day: 2, s: "13:30", e: "16:00", t: "공장 견학", type: "field" },
     { day: 2, s: "16:00", e: "16:30", t: "공장장 간담회", type: "field" },
     { day: 2, s: "16:30", e: "18:00", t: "본사 이동", type: "move" },
     { day: 3, s: "09:00", e: "18:00", t: "영업동승", type: "field" },
-    { day: 4, s: "09:00", e: "10:00", t: "오리온 역사", type: "hr" },
+    { day: 4, s: "09:00", e: "10:00", t: "독서토론", type: "hr" },
     { day: 4, s: "10:00", e: "12:00", t: "부회장님과의 대화", type: "vip" },
     { day: 4, s: "12:00", e: "13:00", t: "중식", type: "meal" },
     { day: 4, s: "13:00", e: "14:30", t: "마케팅", type: "vc" },
@@ -44,8 +44,7 @@ window.SCHEDULE = {
     { day: 5, s: "11:00", e: "12:30", t: "시스템 온보딩", type: "hr" },
     { day: 5, s: "12:30", e: "14:00", t: "지도사원 중식 & 티타임", type: "meal" },
     { day: 5, s: "14:00", e: "17:00", t: "성장목표수립", type: "ext" },
-    { day: 5, s: "17:00", e: "17:30", t: "wrap up", type: "hr" },
-    { day: 5, s: "17:30", e: "18:30", t: "마켓오 식사", type: "meal", open: true }
+    { day: 5, s: "17:00", e: "18:00", t: "마켓오 식사", type: "meal" }
   ],
   // 교육 장소 — q 가 있으면 카드를 누를 때 지도 팝업. 지도에 없는 곳은 일자·이름만.
   places: [
