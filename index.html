@@ -205,6 +205,7 @@ textarea{min-height:84px;resize:vertical}
 .drop{border:1.5px dashed #cfd5e1;border-radius:14px;padding:18px;text-align:center;color:var(--muted);background:#fbfcfe;cursor:pointer}
 .drop.over{border-color:var(--gold);background:var(--gold-soft)}
 .drop b{color:var(--ink)}
+.upst{font-size:13px;font-weight:700;color:var(--ok)}
 .file-now{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;background:var(--ok-soft);color:var(--ok);padding:8px 12px;border-radius:10px}
 .btn{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:11px 18px;font-weight:700;white-space:nowrap}
 .btn:hover{border-color:#c7ccd8}
@@ -547,7 +548,7 @@ function submitted(){ return !!(S.me && S.me.attend); }
 function closed(){ const n = dDay(DEADLINE()); return n != null && n < 0; }
 
 function renderMain(){
-  const tabs = [['info','📅','교육 안내'],['reply','✍️','사전제출'],['ask','💬','단체카톡방 입장']];
+  const tabs = [['info','📅','교육 안내'],['reply','✍️','사전제출'],['ask','💬','FAQ']];
   const allDone = submitted() && idDone(S.me);
   const badge = allDone ? '<span class="badge ok">완료</span>' : '<span class="badge">미제출</span>';
   const start = dDay(dayISO(SC.days[0]));
@@ -661,7 +662,7 @@ function viewReply(v){
   const opt = (k, label, sub) => `<button type="button" class="opt${D.attend === k ? ' on' : ''}" data-att="${k}" role="radio" aria-checked="${D.attend === k}" ${dis}><span class="dot"></span><span>${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
   const drop = (id, cur, nowName, accept) => `${nowName && !cur ? `<div class="file-now">📎 제출 파일: ${esc(nowName)}</div>` : ''}
         <label class="drop" data-drop="${id}" ${lock ? 'hidden' : ''}><input type="file" ${accept ? `accept="${accept}"` : ''} hidden>
-          ${cur ? `<b>📄 ${esc(cur.name)}</b><br><span>${sizeText(cur)} · 다시 누르면 변경</span>` : `<b>${nowName ? '파일 변경' : '파일 선택'}</b><br><span>클릭 또는 끌어다 놓기</span>`}
+          ${cur ? `<b>📄 ${esc(cur.name)}</b><br><span>${sizeText(cur)} · 다시 누르면 변경</span><br><span class="upst" data-upst="${id}">${upText(id, cur)}</span>` : `<b>${nowName ? '파일 변경' : '파일 선택'}</b><br><span>클릭 또는 끌어다 놓기</span>`}
         </label>`;
   const ok = {
     attend: !!D.attend && (!absent || !!(D.absence || me.absenceName)),
@@ -758,7 +759,7 @@ function viewReply(v){
     const key = drop.dataset.drop, fi = drop.querySelector('input');
     const pick = f => { if(!f) return;
       if(key === 'photo' && !/\.(jpe?g)$/i.test(f.name)){ toast(ERR.need_jpg); return; }
-      if(!f.size){ toast(ERR.empty_file); return; } keep(); D[key] = f; viewReply(v); };
+      if(!f.size){ toast(ERR.empty_file); return; } keep(); D[key] = f; startUp(key, f); viewReply(v); };
     fi.onchange = () => pick(fi.files[0]);
     drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
     drop.ondragleave = () => drop.classList.remove('over');
@@ -780,19 +781,23 @@ function viewReply(v){
     if(need){ err.textContent = ERR[need]; return; }
     const sel = [comes && D.file ? ['file', D.file] : null, absent && D.absence ? ['absence', D.absence] : null, D.idform ? ['idform', D.idform] : null, D.photo ? ['photo', D.photo] : null].filter(Boolean);
     btn.disabled = true; btn.textContent = sel.length ? '파일 올리는 중…' : '제출 중…';
-    const total = sel.reduce((t, x) => t + x[1].size, 0) || 1, done = {};
-    const prog = () => { const p = Math.min(99, Math.floor(Object.values(done).reduce((t, x) => t + x, 0) / total * 100)); btn.textContent = `파일 올리는 중… ${p}%`; };
-    const pack = async ([key, f]) => {
-      try{ return await uploadDirect(key, f, x => { done[key] = x; prog(); }); }
+    sel.forEach(([key, f]) => { if(!UP[key] || UP[key].src !== f || UP[key].state === 'fail') startUp(key, f); });
+    const prog = () => { const t = sel.reduce((a, [k]) => a + (UP[k].size || 1), 0), d = sel.reduce((a, [k]) => a + (UP[k].state === 'ok' ? (UP[k].size || 1) : UP[k].sent || 0), 0); btn.textContent = `파일 올리는 중… ${Math.min(99, Math.floor(d / t * 100))}%`; };
+    upWatch = prog; prog();
+    const pack = async ([key]) => {
+      const u = UP[key];
+      try{ return await u.p; }
       catch(x){
         if(x === 'auth' || x === 'deadline_passed' || x === 'empty_file' || x === 'need_jpg') throw x;
+        const f = u.f || u.src;
         if(f.size > 35 * 1048576) throw 'too_big';
         return { name: f.name, mime: f.type || 'application/octet-stream', b64: await toB64(f) };
       }
     };
     const req = { token: S.token, attend: D.attend, reason: absent ? D.reason : '', home: comes ? D.home : null, lodge: comes ? D.lodge : '', lodgeDays: comes && D.lodge === 'Y' ? D.lodgeDays : [], file: null, absence: null };
-    try{ const got = await Promise.all(sel.map(pack)); sel.forEach((x, i) => { req[x[0]] = got[i]; }); }
+    try{ const got = await Promise.all(sel.map(pack)); upWatch = null; sel.forEach((x, i) => { req[x[0]] = got[i]; }); }
     catch(x){
+      upWatch = null;
       if(x === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.draft = null; renderLogin(ERR.auth); return; }
       err.textContent = typeof x === 'string' && ERR[x] ? ERR[x] : '파일을 읽지 못했어요. 다시 골라 주세요.'; btn.disabled = false; btn.textContent = '다시 제출하기'; return;
     }
@@ -802,6 +807,7 @@ function viewReply(v){
       if(r.error === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.draft = null; renderLogin(ERR.auth); return; }
       err.textContent = errText(r.error); btn.disabled = false; btn.textContent = '다시 제출하기'; return;
     }
+    sel.forEach(([k]) => { delete UP[k]; });
     S.me = r.me; S.draft = null; renderMain(); donePopup();
   };
 }
@@ -818,6 +824,49 @@ async function uploadDirect(key, f, onProgress){
     x.onerror = () => no('upload_put');
     x.send(f);
   });
+}
+// ── 파일을 고르자마자 드라이브로 미리 올림 (제출 버튼을 누를 땐 대부분 끝나 있음)
+const UP = {};          // key → { src 고른 파일, f 실제 보낼 파일(줄인 사진), size, sent, state up|ok|fail, p, res }
+let upWatch = null;     // 제출 중 진행률 표시
+function upText(key, f){
+  const u = UP[key];
+  if(!u || u.src !== f || PRACTICE) return '';
+  return u.state === 'ok' ? '✓ 올림 완료' : u.state === 'fail' ? '제출할 때 다시 올려요' : `올리는 중… ${Math.floor((u.sent || 0) / (u.size || 1) * 100)}%`;
+}
+function upPaint(key){
+  const el = document.querySelector(`[data-upst="${key}"]`), u = UP[key];
+  if(el && u) el.textContent = upText(key, u.src);
+  if(upWatch) upWatch();
+}
+function startUp(key, f){
+  const old = UP[key];
+  if(old && old.src !== f) dropUp(key, old);
+  const u = { src: f, f: null, size: f.size, sent: 0, state: 'up' };
+  u.p = (async () => {
+    const g = await shrinkImage(key, f);
+    u.f = g; u.size = g.size;
+    return uploadDirect(key, g, x => { u.sent = x; upPaint(key); });
+  })();
+  u.p.then(r => { u.state = 'ok'; u.res = r; upPaint(key); }, () => { u.state = 'fail'; upPaint(key); });
+  UP[key] = u;
+}
+// 제출 전에 바꾼 파일: 앞서 올린 것은 서버가 휴지통으로 (실패해도 그만)
+function dropUp(key, u){
+  u.p.then(r => { if(r && r.id) api('dropUpload', { token: S.token, key, id: r.id, name: r.name }).catch(() => {}); }, () => {});
+}
+// 사진은 브라우저에서 줄여서 보냄 (긴 변 2000px, jpg) — 휴대폰 사진 5~10MB → 1MB 안팎
+async function shrinkImage(key, f){
+  const isImg = /^image\/(jpeg|png|webp)$/i.test(f.type || '') || /\.(jpe?g|png|webp)$/i.test(f.name);
+  if(!isImg || f.size < 1.5 * 1048576) return f;
+  try{
+    const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' });
+    const k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height)), w = Math.round(bmp.width * k), h = Math.round(bmp.height * k);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(bmp, 0, 0, w, h);
+    const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
+    if(!blob || blob.size >= f.size) return f;
+    return new File([blob], f.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
+  }catch(e){ return f; }
 }
 const toB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(f); });
 

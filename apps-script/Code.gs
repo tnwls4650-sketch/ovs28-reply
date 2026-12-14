@@ -48,6 +48,11 @@ function doPost(e){
     try { return out_(uploadUrl_(b)); }
     catch(err){ return out_({ ok: false, error: 'upload_init' }); }
   }
+  // 파일을 고르자마자 미리 올렸다가 제출 전에 다른 파일로 바꾼 경우, 앞서 올린 파일을 휴지통으로
+  if(b.action === 'dropUpload'){
+    try { return out_(dropUpload_(b)); }
+    catch(err){ return out_({ ok: false, error: 'bad_file' }); }
+  }
   // 큰 파일은 잠금 밖에서 먼저 드라이브에 올린다 (잠금을 오래 잡으면 다른 사람 요청이 밀림)
   if((b.action === 'submit' && (b.file || b.absence || b.idform || b.photo)) || (b.action === 'idcard' && (b.idform || b.photo))){
     try { const pre = preUpload_(b); if(pre) return out_(pre); }
@@ -214,6 +219,18 @@ function uploadUrl_(b){
   const h = res.getAllHeaders(), url = h.Location || h.location;
   if(res.getResponseCode() !== 200 || !url) return { ok: false, error: 'upload_init' };
   return { ok: true, url: url };
+}
+// 미리 올린 파일 버리기: 본인 파일이고 시트에 적힌(제출된) 파일이 아닐 때만
+function dropUpload_(b){
+  const name = who_(b.token);
+  if(!name) return { ok: false, error: 'auth' };
+  if(!UPLOADS[b.key] || !b.id) return { ok: false, error: 'bad_file' };
+  const c = claimUpload_(b.key, name, { id: b.id, name: b.name });
+  if(c.error) return { ok: false, error: c.error };
+  const row = sheet_('회신').getDataRange().getValues().find((x, i) => i > 0 && x[C.name] === name) || [];
+  if([C.fileId, C.absId, C.formId, C.photoId].some(k => row[k] && String(row[k]) === String(b.id))) return { ok: false, error: 'in_use' };
+  DriveApp.getFileById(String(b.id)).setTrashed(true);
+  return { ok: true };
 }
 // 직접 올린 파일 확인: 우리 폴더에 있고, 본인 이름으로 된 파일인지
 function claimUpload_(key, name, x){

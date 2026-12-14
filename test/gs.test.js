@@ -267,3 +267,20 @@ test('사전제출 한 번에: 사원증 신청서·사진 없으면 거부, 있
   const r2 = g.post({ action: 'submit', token: t, attend: 'Y', lodge: 'Y', lodgeDays: ['12/20'], home: HOME });
   assert.ok(r2.ok, '이미 낸 파일은 다시 안 내도 됨'); assert.strictEqual(r2.me.photoName, '26신입사원_홍길동.jpg');
 });
+
+test('미리 올린 파일 버리기: 본인·미제출 파일만 휴지통, 제출된 파일·남의 파일은 그대로', () => {
+  const g = ready();
+  const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
+  const loose = g.directUpload('28기_자기소개_홍길동.pdf');
+  assert.ok(g.post({ action: 'dropUpload', token: t, key: 'file', id: loose, name: 'a.pdf' }).ok);
+  assert.strictEqual(g.files[loose].trashed, true);
+  const other = g.directUpload('28기_자기소개_김철수.pdf');
+  assert.strictEqual(g.post({ action: 'dropUpload', token: t, key: 'file', id: other, name: 'a.pdf' }).error, 'bad_file');
+  assert.strictEqual(g.files[other].trashed, false);
+  const used = g.directUpload('28기_자기소개_홍길동.pdf');
+  const base = { action: 'submit', ...IDF, token: t, attend: 'Y', lodge: 'N', home: { sido: '서울', sigungu: '용산구', dong: '한강로동' } };
+  assert.ok(g.post(Object.assign({}, base, { file: { id: used, name: 'b.pdf' } })).ok);
+  assert.strictEqual(g.post({ action: 'dropUpload', token: t, key: 'file', id: used, name: 'b.pdf' }).error, 'in_use');
+  assert.strictEqual(g.files[used].trashed, false);
+  assert.strictEqual(g.post({ action: 'dropUpload', token: 'x', key: 'file', id: used, name: 'b.pdf' }).error, 'auth');
+});
