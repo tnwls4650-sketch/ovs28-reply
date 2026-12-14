@@ -11,6 +11,7 @@
   탭: 설정[항목,값] / 명단[이름,뒤4자리,소속] / 회신[이름,참석,사유,시도,시군구,동,파일ID,파일URL,파일명,제출시각,배치,사유서ID,사유서URL,사유서명,숙소,숙소일자] / 좌표[키,lat,lng]
   회신 뒤쪽 칸(모바일사원증): 신청서ID,신청서URL,신청서명,사진ID,사진URL,사진명,사원증제출시각
   참석: Y 참석 / P 부분 불참 / N 전체 불참. 부분·전체 불참은 불참사유서 파일 필수.
+  사전제출 한 번에: 참석·거주지·숙소·자기소개 + 모바일사원증 신청서·사진(jpg) 모두 필수 (모든 참석 유형).
 */
 
 const TABS = {
@@ -48,7 +49,7 @@ function doPost(e){
     catch(err){ return out_({ ok: false, error: 'upload_init' }); }
   }
   // 큰 파일은 잠금 밖에서 먼저 드라이브에 올린다 (잠금을 오래 잡으면 다른 사람 요청이 밀림)
-  if((b.action === 'submit' && (b.file || b.absence)) || (b.action === 'idcard' && (b.idform || b.photo))){
+  if((b.action === 'submit' && (b.file || b.absence || b.idform || b.photo)) || (b.action === 'idcard' && (b.idform || b.photo))){
     try { const pre = preUpload_(b); if(pre) return out_(pre); }
     catch(err){ return out_({ ok: false, error: String(err) }); }
   }
@@ -147,6 +148,8 @@ function submit_(b){
   if(comes && !b.file && !prev.fileName) return fail('need_file');
   if(comes && !lodge) return fail('need_lodge');
   if(lodge === 'Y' && !lodgeDays.length) return fail('need_lodge_days');
+  if(!b.idform && !prev.idformName) return fail('need_idform');
+  if(!b.photo && !prev.photoName) return fail('need_photo');
 
   const r = replyRow_(name, false);
   const sh = sheet_('회신');
@@ -159,8 +162,9 @@ function submit_(b){
   if(up.absence){ absId = up.absence.id; absUrl = up.absence.url; absName = up.absence.name; }
   sh.getRange(r, 1, 1, 10).setValues([[safe_(name), attend, safe_(reason), safe_(home.sido), safe_(home.sigungu), safe_(home.dong), fileId, fileUrl, safe_(fileName), stamp_()]]);
   sh.getRange(r, C.absId + 1, 1, 5).setValues([[absId, absUrl, safe_(absName), lodge, lodgeDays.join(', ')]]);
+  if(up.idform || up.photo) writeIdcard_(sh, r, cur, up);
   // 시트에 새 파일이 적힌 뒤에야 이전 파일을 휴지통으로
-  [[up.file, oldId], [up.absence, oldAbs]].forEach(x => { if(x[0] && x[1] && x[1] !== x[0].id){ try { DriveApp.getFileById(x[1]).setTrashed(true); } catch(err){} } });
+  [[up.file, oldId], [up.absence, oldAbs], [up.idform, cur[C.formId]], [up.photo, cur[C.photoId]]].forEach(x => { if(x[0] && x[1] && x[1] !== x[0].id){ try { DriveApp.getFileById(x[1]).setTrashed(true); } catch(err){} } });
   return { ok: true, me: me_(name) };
 }
 
@@ -175,11 +179,16 @@ function idcard_(b){
   if(!up.photo && !prev.photoName) return fail('need_photo');
   const r = replyRow_(name, false), sh = sheet_('회신');
   const cur = sh.getDataRange().getValues()[r - 1] || [];
+  writeIdcard_(sh, r, cur, up);
+  [[up.idform, cur[C.formId]], [up.photo, cur[C.photoId]]].forEach(x => { if(x[0] && x[1] && x[1] !== x[0].id){ try { DriveApp.getFileById(x[1]).setTrashed(true); } catch(err){} } });
+  return { ok: true, me: me_(name) };
+}
+
+// 사원증 칸 쓰기: 새로 올린 것만 바꾸고 나머지는 그대로
+function writeIdcard_(sh, r, cur, up){
   const pick = (u, id, url, nm) => u ? [u.id, u.url, safe_(u.name)] : [cur[id] || '', cur[url] || '', cur[nm] || ''];
   const f = pick(up.idform, C.formId, C.formUrl, C.formName), ph = pick(up.photo, C.photoId, C.photoUrl, C.photoName);
   sh.getRange(r, C.formId + 1, 1, 7).setValues([f.concat(ph, [stamp_()])]);
-  [[up.idform, cur[C.formId]], [up.photo, cur[C.photoId]]].forEach(x => { if(x[0] && x[1] && x[1] !== x[0].id){ try { DriveApp.getFileById(x[1]).setTrashed(true); } catch(err){} } });
-  return { ok: true, me: me_(name) };
 }
 
 // 드라이브에 저장될 이름: 28기_자기소개_홍길동.pdf / 사원증 사진은 26신입사원_홍길동.jpg

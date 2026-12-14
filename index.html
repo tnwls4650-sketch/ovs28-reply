@@ -137,7 +137,13 @@ a.place:hover{border-color:var(--gold);box-shadow:var(--shadow)}
 .fg>label,.fg>.lab{font-weight:700;font-size:14.5px}
 .fg .help{font-size:12.5px;color:var(--muted);margin-top:-4px}
 .req{color:var(--warn);margin-left:3px}
-.form>.fg>.lab::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--navy);margin-right:8px;vertical-align:2px}
+.form{counter-reset:q}
+.form>.fg>.lab{display:flex;align-items:center;font-size:16px}
+.form>.fg>.lab::before{counter-increment:q;content:counter(q);display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--gold-soft);color:var(--amber);font-size:14px;font-weight:800;margin-right:10px;flex:none}
+.form>.fg>.lab.ok::before{background:var(--ok);color:#fff}
+.form>.fg>.lab.ok::after{content:"작성됨";margin-left:10px;font-size:12px;font-weight:800;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:2px 9px}
+.form>.fg+.fg{border-top:1px solid var(--line2);padding-top:22px}
+.lead2{margin:-8px 0 20px;font-size:14px;color:var(--muted)}
 .bl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
 .bl li{position:relative;padding-left:12px}
 .bl li::before{content:"·";position:absolute;left:2px;font-weight:800}
@@ -405,12 +411,17 @@ function fakeApi(action, b){
       if(comes && b.lodge !== 'Y' && b.lodge !== 'N') return { ok: false, error: 'need_lodge' };
       const days = b.lodge === 'Y' ? SC.lodgeDays.map(x => x[0]).filter(x => (b.lodgeDays || []).indexOf(x) >= 0) : [];
       if(comes && b.lodge === 'Y' && !days.length) return { ok: false, error: 'need_lodge_days' };
+      if(!b.idform && !prev.idformName) return { ok: false, error: 'need_idform' };
+      if(!b.photo && !prev.photoName) return { ok: false, error: 'need_photo' };
+      if(b.photo && !/\.(jpe?g)$/i.test(b.photo.name)) return { ok: false, error: 'need_jpg' };
       const ext = x => ((x.name.match(/\.([A-Za-z0-9]{1,6})$/) || [, 'bin'])[1]).toLowerCase();
       const old = d.replies[n] || {};
       d.replies[n] = Object.assign({}, old, { attend: b.attend, reason: absent ? String(b.reason || '') : '', home: b.home && b.home.dong ? b.home : null,
         lodge: comes ? b.lodge : '', lodgeDays: days,
         fileName: b.file ? '28기_자기소개_' + n + '.' + ext(b.file) : prev.fileName, fileUrl: b.file ? '#연습-파일' : old.fileUrl || '',
         absenceName: b.absence ? '28기_불참사유서_' + n + '.' + ext(b.absence) : prev.absenceName || '', absenceUrl: b.absence ? '#연습-파일' : old.absenceUrl || '',
+        idformName: b.idform ? '28기_사원증신청서_' + n + '.' + ext(b.idform) : prev.idformName, idformUrl: b.idform ? '#연습-파일' : old.idformUrl || '',
+        photoName: b.photo ? '26신입사원_' + n + '.jpg' : prev.photoName, photoUrl: b.photo ? '#연습-사진' : old.photoUrl || '', idAt: b.idform || b.photo ? new Date().toLocaleString('sv').slice(0, 16) : prev.idAt || '',
         submittedAt: new Date().toLocaleString('sv').slice(0, 16) });
       return done({ ok: true, me: me(n) });
     }
@@ -520,7 +531,7 @@ function renderMain(){
   </div>
   <nav class="tabbar" aria-label="메뉴">${tabs.map(t => `<button class="${S.tab === t[0] ? 'on' : ''}" data-tab="${t[0]}"><span class="ic">${t[1]}</span>${t[2]}${t[0] === 'reply' && !allDone ? '<i class="dotb"></i>' : ''}</button>`).join('')}</nav>`;
   app.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { S.tab = b.dataset.tab; renderMain(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
-  $('#lo').onclick = () => { sessionStorage.removeItem('ovs28-token'); S.token = null; S.me = null; S.draft = null; S.idd = null; renderLogin(); };
+  $('#lo').onclick = () => { sessionStorage.removeItem('ovs28-token'); S.token = null; S.me = null; S.draft = null; renderLogin(); };
   const v = $('#view');
   if(S.tab === 'info') viewInfo(v); else if(S.tab === 'reply') viewReply(v); else viewAsk(v);
 }
@@ -541,7 +552,7 @@ function viewInfo(v){
         <dt>집합</dt><dd><b>12월 21일(월) 07:50까지</b> · 본사 대회의실(4-2)</dd>
         <dt>복장</dt><dd>비즈니스 캐주얼<br><small>공식 일정 뒤에는 트레이닝복·운동화 착용 가능</small></dd>
         <dt>준비물</dt><dd>개인용품<br><small>취침용 의복, 세면도구 등 숙박에 필요한 물품</small></dd>
-        <dt>출입</dt><dd><b>모바일사원증</b>으로 출입<br><small>에스원(S1) 문자 수신 → 회원가입 → 모바일 등록정보 확인 (신청서는 사전제출 탭)</small></dd>
+        <dt>출입</dt><dd><b>모바일사원증</b>으로 출입<br><small>에스원(S1) 문자 수신 → 회원가입 → 모바일 등록정보 확인 (신청서는 사전제출 탭 5번)</small></dd>
         <dt>현업 배치</dt><dd><b>12월 30일(수)</b></dd>
       </dl></section>
     <section class="card"><div class="kick">Schedule</div><h2 style="margin-bottom:14px">교육 일정</h2>
@@ -554,7 +565,6 @@ function viewInfo(v){
       <div class="places">${places()}</div></section>
   </div>`;
   v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = +b.dataset.day; viewInfo(v); });
-  v.querySelectorAll('[data-map]').forEach(b => b.onclick = () => openMap(SC.places[+b.dataset.map]));
 }
 function ttGrid(){
   const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
@@ -590,44 +600,43 @@ function dayList(i){
     list.map(b => `<div class="row"><time>${esc(b.s)}</time><div class="blk ${b.type}"><b>${esc(b.t)}</b></div></div>`).join('');
 }
 function places(){
-  return SC.places.map((p, i) => {
+  return SC.places.map(p => {
     const inner = `<span class="tag">${esc(p.d)}</span><b>${esc(p.name)}</b>${p.where ? `<p>${esc(p.where)}</p>` : ''}`;
-    return p.q ? `<button type="button" class="place" data-map="${i}">${inner}<span class="go">지도에서 보기</span></button>` : `<div class="place">${inner}</div>`;
+    return p.q ? `<a class="place" href="https://map.naver.com/p/search/${encodeURIComponent(p.q)}" target="_blank" rel="noopener">${inner}<span class="go">네이버 지도에서 보기 ↗</span></a>` : `<div class="place">${inner}</div>`;
   }).join('');
 }
-function openMap(p){
-  const m = document.createElement('div');
-  m.className = 'modal';
-  m.innerHTML = `<div class="sheet map" role="dialog" aria-modal="true" aria-label="${esc(p.name)} 지도"><header><b>${esc(p.name)}</b><button class="x" aria-label="닫기">×</button></header>
-    <iframe src="https://maps.google.com/maps?hl=ko&z=16&output=embed&q=${encodeURIComponent(p.q)}" title="${esc(p.name)} 지도" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
-    <div class="mapaddr">📍 ${esc(p.where || p.q)}</div></div>`;
-  document.body.appendChild(m);
-  const close = () => { m.remove(); document.removeEventListener('keydown', esc_); };
-  const esc_ = e => { if(e.key === 'Escape') close(); };
-  document.addEventListener('keydown', esc_);
-  m.querySelector('.x').onclick = close;
-  m.onclick = e => { if(e.target === m) close(); };
-}
 
-/* 사전제출 */
+/* 사전제출: 번호 순서대로 작성 → 맨 아래에서 한 번에 제출 (모바일사원증 신청서 포함) */
 function viewReply(v){
   const me = S.me, lock = closed();
-  if(!S.draft) S.draft = { attend: me.attend || '', reason: me.reason || '', home: me.home || null, file: null, absence: null, lodge: me.lodge || '', lodgeDays: (me.lodgeDays || []).slice() };
+  if(!S.draft) S.draft = { attend: me.attend || '', reason: me.reason || '', home: me.home || null, file: null, absence: null, lodge: me.lodge || '', lodgeDays: (me.lodgeDays || []).slice(), idform: null, photo: null };
   const D = S.draft, due = fmtDate(DEADLINE());
   const absent = D.attend === 'P' || D.attend === 'N', comes = D.attend !== 'N';
   const dis = lock ? 'disabled' : '';
+  const complete = submitted() && idDone(me);
   const opt = (k, label, sub) => `<button type="button" class="opt${D.attend === k ? ' on' : ''}" data-att="${k}" role="radio" aria-checked="${D.attend === k}" ${dis}><span class="dot"></span><span>${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
-  const drop = (id, cur, nowName) => `${nowName && !cur ? `<div class="file-now">📎 제출 파일: ${esc(nowName)}</div>` : ''}
-        <label class="drop" data-drop="${id}" ${lock ? 'hidden' : ''}><input type="file" hidden>
-          ${cur ? `<b>📄 ${esc(cur.name)}</b><br><span>${sizeText(cur)} · 다시 누르면 변경</span>` : `<b>${nowName ? '파일 변경' : '파일 선택'}</b><br><span>클릭 또는 끌어다 놓기 (용량 제한 없음 · 올리는 동안 진행률 표시)</span>`}
+  const drop = (id, cur, nowName, accept) => `${nowName && !cur ? `<div class="file-now">📎 제출 파일: ${esc(nowName)}</div>` : ''}
+        <label class="drop" data-drop="${id}" ${lock ? 'hidden' : ''}><input type="file" ${accept ? `accept="${accept}"` : ''} hidden>
+          ${cur ? `<b>📄 ${esc(cur.name)}</b><br><span>${sizeText(cur)} · 다시 누르면 변경</span>` : `<b>${nowName ? '파일 변경' : '파일 선택'}</b><br><span>클릭 또는 끌어다 놓기</span>`}
         </label>`;
+  // 항목별 작성 여부(번호 옆 ✓)
+  const ok = {
+    attend: !!D.attend && (!absent || (D.reason.trim() && (D.absence || me.absenceName))),
+    home: !!D.home, lodge: D.lodge === 'N' || (D.lodge === 'Y' && D.lodgeDays.length > 0),
+    file: !!(D.file || me.fileName), idcard: !!((D.idform || me.idformName) && (D.photo || me.photoName))
+  };
+  const lab = (k, text) => `<span class="lab${ok[k] ? ' ok' : ''}">${text}<span class="req">*</span></span>`;
+  const total = comes ? 5 : 2, left = Object.keys(ok).filter(k => (comes || k === 'attend' || k === 'idcard') && !ok[k]).length;
   v.innerHTML = `<div class="view">
-    ${submitted()
+    ${complete
       ? `<div class="status ok"><span class="ic">✅</span><div>제출 완료<small>${esc(me.submittedAt)} 제출 · ${lock ? '마감 · 수정 불가' : `${esc(due)}까지 수정 가능`}</small></div></div>`
-      : `<div class="status wait"><span class="ic">⏳</span><div>미제출 · ${esc(due)}까지 제출 필수</div></div>`}
-    <section class="card"><div class="kick">Submit</div><h2 style="margin-bottom:18px">사전제출 <small style="font-size:14px;font-weight:500;color:var(--muted)">(본인·교육 담당자만 열람 가능)</small></h2>
+      : submitted()
+        ? `<div class="status wait"><span class="ic">⏳</span><div>모바일사원증 신청서 미제출<small>아래 ${total}번 작성 후 다시 제출 필요 · ${esc(due)}까지</small></div></div>`
+        : `<div class="status wait"><span class="ic">⏳</span><div>미제출 · ${esc(due)}까지 제출 필수</div></div>`}
+    <section class="card"><div class="kick">Submit</div><h2 style="margin-bottom:14px">사전제출 <small style="font-size:14px;font-weight:500;color:var(--muted)">(본인·교육 담당자만 열람 가능)</small></h2>
+    <p class="lead2">${total}개 항목 순서대로 작성 → 맨 아래 <b style="color:var(--ink)">제출하기</b> 한 번으로 완료${lock ? '' : left ? ` · 남은 항목 <b style="color:var(--warn)">${left}개</b>` : ' · <b style="color:var(--ok)">모두 작성됨</b>'}</p>
     <form class="form" id="rf">
-      <div class="fg"><span class="lab">교육 참석 여부<span class="req">*</span></span>
+      <div class="fg">${lab('attend', '교육 참석 여부')}
         <div class="choice three" role="radiogroup">${opt('Y', '참석')}${opt('P', '부분 불참', '일부 일정만 참석')}${opt('N', '전체 불참', '교육 전체 불참')}</div>
         ${absent ? `<div class="subbox">
           <ul class="bl help" style="margin:0"><li>전체·부분 불참 시 <b>불참사유서 제출 필수</b></li><li>양식 작성 후 파일 첨부 (PDF·워드·사진 가능)</li></ul>
@@ -637,11 +646,11 @@ function viewReply(v){
         </div>` : ''}
       </div>
       ${comes ? `
-      <div class="fg"><span class="lab">거주지<span class="req">*</span></span>
+      <div class="fg">${lab('home', '거주지')}
         <ul class="bl help"><li>12/24(목) 거주지 기반 영업소 배정 예정 (상세 주소가 아닌 <b>동</b>까지만 저장)</li></ul>
         <div class="addr"><div class="val${D.home ? ' set' : ''}" id="hv">${D.home ? '📍 ' + esc(homeText(D.home)) : '미선택'}</div><button type="button" class="btn" id="hs" ${dis}>🔍 주소 검색</button></div>
       </div>
-      <div class="fg"><span class="lab">숙소 지원<span class="req">*</span></span>
+      <div class="fg">${lab('lodge', '숙소 지원')}
         <ul class="bl help"><li>경기·인천 외 지역 거주 시 <b>양재 인근 숙소</b> 지원 예정 (영종도는 지원)</li><li>숙소 지원 시 12/24(목) 영업동승 영업소도 <b>숙소 인근</b>으로 배정</li></ul>
         <div class="choice" role="radiogroup">
           <button type="button" class="opt${D.lodge === 'Y' ? ' on' : ''}" data-lodge="Y" role="radio" aria-checked="${D.lodge === 'Y'}" ${dis}><span class="dot"></span>필요</button>
@@ -650,7 +659,7 @@ function viewReply(v){
         ${D.lodge === 'Y' ? `<div class="subbox"><ul class="bl help" style="margin:0"><li>필요한 날짜 모두 선택</li></ul>
           <div class="days">${SC.lodgeDays.map(x => `<label class="day${D.lodgeDays.indexOf(x[0]) >= 0 ? ' on' : ''}"><input type="checkbox" data-ld="${x[0]}" ${D.lodgeDays.indexOf(x[0]) >= 0 ? 'checked' : ''} ${dis}>${x[0]}(${x[1]})</label>`).join('')}</div></div>` : ''}
       </div>
-      <div class="fg"><span class="lab">자기소개 파일<span class="req">*</span></span>
+      <div class="fg">${lab('file', '자기소개 파일')}
         <div class="guide"><ul class="bl">
           <li>본인을 가장 잘 나타낼 수 있는 소개서</li>
           <li>양식·내용 자유 / 분량 제한 없음 (<b>10분 이내 발표</b>)</li>
@@ -658,11 +667,23 @@ function viewReply(v){
         </ul></div>
         ${drop('file', D.file, me.fileName)}
       </div>` : ''}
+      <div class="fg">${lab('idcard', '모바일사원증 신청서 · 사진')}
+        <div class="steps">
+          <div class="step"><b><i>📝</i>신청서·사진 제출</b><p>양식 작성 + 사진(jpg) · 이 화면에서 함께 제출</p></div>
+          <div class="step"><b><i>📱</i>에스원 문자 확인</b><p>에스원(S1)에서 문자 수신 시 <b style="color:var(--ink)">회원가입</b> 후 <b style="color:var(--ink)">모바일 등록정보 확인</b></p></div>
+          <div class="step"><b><i>🪪</i>첫날 출입</b><p>12/21(월) 첫날 <b style="color:var(--ink)">모바일사원증으로 출입</b></p></div>
+        </div>
+        <div class="subbox">
+          <ul class="bl help" style="margin:0"><li>양식 내려받아 작성 후 파일 첨부 (워드·PDF·사진 가능)</li><li>사유 신규 · 사원번호·부서 미기재 · 직급 R&amp;D 주임연구원 / 그 외 사원A · 직책 담당</li></ul>
+          <a class="dl" href="${IDCARD_URL}" download="모바일사원증_발급신청서.docx">📄 모바일사원증 신청서 양식 내려받기 (워드)</a>
+          ${drop('idform', D.idform, me.idformName)}
+          <ul class="bl help" style="margin:4px 0 0"><li><b>사원증 사진은 jpg 파일만</b> 가능 · 파일 이름은 <b>26신입사원_${esc(me.name)}.jpg</b>로 자동 저장</li></ul>
+          ${drop('photo', D.photo, me.photoName, '.jpg,.jpeg,image/jpeg')}
+        </div>
+      </div>
       <div class="err" id="re"></div>
-      <button class="btn gold big" id="rb" type="submit" ${dis}>${lock ? '마감' : submitted() ? '수정 제출하기' : '제출하기'}</button>
-    </form></section>
-    ${idcardHtml(lock)}</div>`;
-  bindIdcard(v, lock);
+      <button class="btn gold big" id="rb" type="submit" ${dis}>${lock ? '마감' : complete ? '수정 제출하기' : '제출하기'}</button>
+    </form></section></div>`;
   if(lock) return;
   const keep = () => { const r = $('#reason'); if(r) D.reason = r.value; };
   v.querySelectorAll('[data-att]').forEach(b => b.onclick = () => { keep(); D.attend = b.dataset.att; viewReply(v); });
@@ -672,7 +693,9 @@ function viewReply(v){
   const hs = $('#hs'); if(hs) hs.onclick = () => { keep(); openPostcode(h => { D.home = h; viewReply(v); }); };
   v.querySelectorAll('[data-drop]').forEach(drop => {
     const key = drop.dataset.drop, fi = drop.querySelector('input');
-    const pick = f => { if(!f) return; if(!f.size){ $('#re').textContent = ERR.empty_file; return; } keep(); D[key] = f; viewReply(v); };
+    const pick = f => { if(!f) return;
+      if(key === 'photo' && !/\.(jpe?g)$/i.test(f.name)){ $('#re').textContent = ERR.need_jpg; return; }
+      if(!f.size){ $('#re').textContent = ERR.empty_file; return; } keep(); D[key] = f; viewReply(v); };
     fi.onchange = () => pick(fi.files[0]);
     drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
     drop.ondragleave = () => drop.classList.remove('over');
@@ -688,95 +711,15 @@ function viewReply(v){
       : comes && !D.home ? 'need_home'
       : comes && !D.lodge ? 'need_lodge'
       : comes && D.lodge === 'Y' && !D.lodgeDays.length ? 'need_lodge_days'
-      : comes && !D.file && !me.fileName ? 'need_file' : '';
+      : comes && !D.file && !me.fileName ? 'need_file'
+      : !D.idform && !me.idformName ? 'need_idform'
+      : !D.photo && !me.photoName ? 'need_photo' : '';
     if(need){ err.textContent = ERR[need]; return; }
-    btn.disabled = true; btn.textContent = D.file || D.absence ? '파일 올리는 중…' : '제출 중…';
     // 파일은 드라이브로 직접(빠름, 진행률 표시). 안 되면 예전 방식(서버 경유, 35MB까지)으로 자동 전환
-    const sel = [comes && D.file ? ['file', D.file] : null, absent && D.absence ? ['absence', D.absence] : null].filter(Boolean);
-    const total = sel.reduce((s, x) => s + x[1].size, 0) || 1, done = {};
-    const prog = () => { const p = Math.min(99, Math.floor(Object.values(done).reduce((s, n) => s + n, 0) / total * 100)); btn.textContent = `파일 올리는 중… ${p}%`; };
-    const pack = async ([key, f]) => {
-      try{ return await uploadDirect(key, f, n => { done[key] = n; prog(); }); }
-      catch(x){
-        if(x === 'auth' || x === 'deadline_passed' || x === 'empty_file') throw x;
-        if(f.size > 35 * 1048576) throw 'too_big';
-        btn.textContent = '파일 올리는 중…';
-        return { name: f.name, mime: f.type || 'application/octet-stream', b64: await toB64(f) };
-      }
-    };
-    let file = null, absence = null;
-    try{ const got = await Promise.all(sel.map(pack)); sel.forEach((x, i) => { if(x[0] === 'file') file = got[i]; else absence = got[i]; }); }
-    catch(x){
-      if(x === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.draft = null; renderLogin(ERR.auth); return; }
-      err.textContent = typeof x === 'string' && ERR[x] ? ERR[x] : '파일을 읽지 못했어요. 다시 골라 주세요.'; btn.disabled = false; btn.textContent = '다시 제출하기'; return;
-    }
-    if(sel.length) btn.textContent = '제출 중…';
-    const r = await api('submit', { token: S.token, attend: D.attend, reason: absent ? D.reason : '', home: comes ? D.home : null, lodge: comes ? D.lodge : '', lodgeDays: comes && D.lodge === 'Y' ? D.lodgeDays : [], file, absence });
-    if(!r.ok){
-      if(r.error === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.draft = null; renderLogin(ERR.auth); return; }
-      err.textContent = errText(r.error); btn.disabled = false; btn.textContent = '다시 제출하기'; return;
-    }
-    S.me = r.me; S.draft = null; toast('제출 완료'); renderMain();
-  };
-}
-/* 모바일사원증 발급 신청: 양식 작성 후 파일 제출 (사전제출과 따로 저장) */
-function idcardHtml(lock){
-  const me = S.me;
-  if(!S.idd) S.idd = { idform: null, photo: null };
-  const I = S.idd;
-  const st = idDone(me)
-    ? `<div class="status ok" style="margin-bottom:18px"><span class="ic">🪪</span><div>제출 완료<small>${esc(me.idAt)} 제출 · ${lock ? '마감 · 수정 불가' : '마감 전까지 다시 낼 수 있음'}</small></div></div>`
-    : `<div class="status wait" style="margin-bottom:18px"><span class="ic">🪪</span><div>미제출 · ${esc(fmtDate(DEADLINE()))}까지 제출 필수</div></div>`;
-  const box = (key, cur, nowName, label, accept, hint) => `${nowName && !cur ? `<div class="file-now">📎 제출 파일: ${esc(nowName)}</div>` : ''}
-        <label class="drop" data-iddrop="${key}" ${lock ? 'hidden' : ''}><input type="file" ${accept ? `accept="${accept}"` : ''} hidden>
-          ${cur ? `<b>📄 ${esc(cur.name)}</b><br><span>${sizeText(cur)} · 다시 누르면 변경</span>` : `<b>${nowName ? label + ' 변경' : label + ' 선택'}</b><br><span>${hint}</span>`}
-        </label>`;
-  return `<section class="card"><div class="kick">ID Card</div><h2 style="margin-bottom:6px">모바일사원증 발급 신청</h2>
-    <p class="sub">첫날부터 모바일사원증으로 출입 · 양식 작성 후 사진과 함께 제출</p>
-    ${st}
-    <div class="steps" style="margin-bottom:22px">
-      <div class="step"><b><i>1</i>신청서 제출</b><p>양식 작성 + 사진(jpg) 첨부 · ${esc(fmtDate(DEADLINE()))}까지</p></div>
-      <div class="step"><b><i>2</i>에스원 문자 확인</b><p>에스원(S1)에서 문자 수신 시 <b style="color:var(--ink)">회원가입</b> 후 <b style="color:var(--ink)">모바일 등록정보 확인</b></p></div>
-      <div class="step"><b><i>3</i>첫날 출입</b><p>12/21(월) 첫날 <b style="color:var(--ink)">모바일사원증으로 출입</b></p></div>
-    </div>
-    <form class="form" id="idf">
-      <div class="fg"><span class="lab">모바일사원증 신청서<span class="req">*</span></span>
-        <ul class="bl help"><li>양식 내려받아 작성 후 파일 첨부 (워드·PDF·사진 가능)</li><li>사유 신규 · 사원번호·부서 미기재 · 직급 R&amp;D 주임연구원 / 그 외 사원A · 직책 담당</li></ul>
-        <a class="dl" href="${IDCARD_URL}" download="모바일사원증_발급신청서.docx">📄 모바일사원증 신청서 양식 내려받기 (워드)</a>
-        ${box('idform', I.idform, me.idformName, '신청서 파일', '', '클릭 또는 끌어다 놓기')}
-      </div>
-      <div class="fg"><span class="lab">사원증 사진 (jpg)<span class="req">*</span></span>
-        <ul class="bl help"><li>jpg 파일만 가능 · 파일 이름은 <b>26신입사원_${esc(me.name)}.jpg</b>로 자동 저장</li></ul>
-        ${box('photo', I.photo, me.photoName, '사진', '.jpg,.jpeg,image/jpeg', '클릭 또는 끌어다 놓기')}
-      </div>
-      <div class="err" id="ider"></div>
-      <button class="btn gold big" id="idb" type="submit" ${lock ? 'disabled' : ''}>${lock ? '마감' : idDone(me) ? '다시 제출하기' : '사원증 신청서 제출하기'}</button>
-    </form></section>`;
-}
-function bindIdcard(v, lock){
-  if(lock) return;
-  const me = S.me, I = S.idd;
-  v.querySelectorAll('[data-iddrop]').forEach(drop => {
-    const key = drop.dataset.iddrop, fi = drop.querySelector('input');
-    const pick = f => { if(!f) return; const er = $('#ider', v);
-      if(key === 'photo' && !/\.(jpe?g)$/i.test(f.name)){ er.textContent = ERR.need_jpg; return; }
-      if(!f.size){ er.textContent = ERR.empty_file; return; } I[key] = f; viewReply(v); };
-    fi.onchange = () => pick(fi.files[0]);
-    drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
-    drop.ondragleave = () => drop.classList.remove('over');
-    drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); pick(e.dataTransfer.files[0]); };
-  });
-  $('#idf', v).onsubmit = async e => {
-    e.preventDefault();
-    const err = $('#ider', v), btn = $('#idb', v);
-    err.textContent = '';
-    const need = !I.idform && !me.idformName ? 'need_idform' : !I.photo && !me.photoName ? 'need_photo' : '';
-    if(need){ err.textContent = ERR[need]; return; }
-    if(!I.idform && !I.photo){ toast('바꾼 파일이 없어요'); return; }
-    btn.disabled = true; btn.textContent = '파일 올리는 중…';
-    const sel = [I.idform ? ['idform', I.idform] : null, I.photo ? ['photo', I.photo] : null].filter(Boolean);
+    const sel = [comes && D.file ? ['file', D.file] : null, absent && D.absence ? ['absence', D.absence] : null, D.idform ? ['idform', D.idform] : null, D.photo ? ['photo', D.photo] : null].filter(Boolean);
+    btn.disabled = true; btn.textContent = sel.length ? '파일 올리는 중…' : '제출 중…';
     const total = sel.reduce((n, x) => n + x[1].size, 0) || 1, done = {};
-    const prog = () => { btn.textContent = `파일 올리는 중… ${Math.min(99, Math.floor(Object.values(done).reduce((n, x) => n + x, 0) / total * 100))}%`; };
+    const prog = () => { const p = Math.min(99, Math.floor(Object.values(done).reduce((n, x) => n + x, 0) / total * 100)); btn.textContent = `파일 올리는 중… ${p}%`; };
     const pack = async ([key, f]) => {
       try{ return await uploadDirect(key, f, n => { done[key] = n; prog(); }); }
       catch(x){
@@ -785,19 +728,19 @@ function bindIdcard(v, lock){
         return { name: f.name, mime: f.type || 'application/octet-stream', b64: await toB64(f) };
       }
     };
-    const body = { token: S.token };
+    const body = { token: S.token, attend: D.attend, reason: absent ? D.reason : '', home: comes ? D.home : null, lodge: comes ? D.lodge : '', lodgeDays: comes && D.lodge === 'Y' ? D.lodgeDays : [], file: null, absence: null };
     try{ const got = await Promise.all(sel.map(pack)); sel.forEach((x, i) => { body[x[0]] = got[i]; }); }
     catch(x){
-      if(x === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.idd = null; renderLogin(ERR.auth); return; }
+      if(x === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.draft = null; renderLogin(ERR.auth); return; }
       err.textContent = typeof x === 'string' && ERR[x] ? ERR[x] : '파일을 읽지 못했어요. 다시 골라 주세요.'; btn.disabled = false; btn.textContent = '다시 제출하기'; return;
     }
-    btn.textContent = '제출 중…';
-    const r = await api('idcard', body);
+    if(sel.length) btn.textContent = '제출 중…';
+    const r = await api('submit', body);
     if(!r.ok){
-      if(r.error === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.idd = null; renderLogin(ERR.auth); return; }
+      if(r.error === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.draft = null; renderLogin(ERR.auth); return; }
       err.textContent = errText(r.error); btn.disabled = false; btn.textContent = '다시 제출하기'; return;
     }
-    S.me = Object.assign(S.me, r.me); S.idd = null; toast('사원증 신청서 제출 완료'); renderMain();
+    S.me = r.me; S.draft = null; toast('제출 완료'); renderMain();
   };
 }
 // 서버에서 1회용 업로드 주소를 받아 파일을 구글 드라이브로 바로 보냄 → { id, name }
@@ -847,7 +790,7 @@ function viewAsk(v){
       <dl class="faq">
         <div><dt><b>Q.</b>제출한 내용을 수정할 수 있나요?</dt><dd><b>A.</b>12/16(수) 마감 전까지 수정 가능 (마지막 제출 내용으로 저장)</dd></div>
         <div><dt><b>Q.</b>하루만 불참해도 불참사유서를 내야 하나요?</dt><dd><b>A.</b>부분 불참도 불참사유서 제출 필수 (사전제출 탭에서 양식 다운로드)</dd></div>
-        <div><dt><b>Q.</b>모바일사원증은 어떻게 받나요?</dt><dd><b>A.</b>사전제출 탭에서 신청서 양식 작성·사진(jpg)과 함께 제출 → 에스원(S1) 문자 수신 시 회원가입 후 모바일 등록정보 확인 → 12/21(월) 첫날 모바일사원증으로 출입</dd></div>
+        <div><dt><b>Q.</b>모바일사원증은 어떻게 받나요?</dt><dd><b>A.</b>사전제출 탭 마지막 항목에서 신청서 양식 작성 후 사진(jpg)과 함께 제출 → 에스원(S1) 문자 수신 시 회원가입 후 모바일 등록정보 확인 → 12/21(월) 첫날 모바일사원증으로 출입</dd></div>
         <div><dt><b>Q.</b>거주지는 왜 받나요?</dt><dd><b>A.</b>12/24(목) 영업동승 시 거주지 인근 영업소 배정용 (동까지만 저장)</dd></div>
         <div><dt><b>Q.</b>숙소는 누가 지원받나요?</dt><dd><b>A.</b>경기·인천 외 지역 거주자 대상, 양재 인근 숙소 지원 예정 (영종도는 지원)</dd></div>
       </dl></section></div>`;

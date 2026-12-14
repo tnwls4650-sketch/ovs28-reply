@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const { load } = require('./gs-stub.js');
 const ROSTER = [{ name: '홍길동', pin4: '0567' }, { name: '김철수', pin4: '9876' }];
 const HOME = { sido: '경기', sigungu: '구리시', dong: '사노동' };
+const IDF = { idform: { name: 'id.docx', mime: 'x', b64: 'aWQ=' }, photo: { name: 'p.jpg', mime: 'image/jpeg', b64: 'cA==' } };
 function ready(){ const g = load(); assert.ok(g.post({ action: 'saveRoster', pin: '13572468', rows: ROSTER }).ok); return g; }
 
 test('앞자리 0인 번호(0567)로 로그인 성공, 틀리면 실패', () => {
@@ -23,7 +24,7 @@ test('본인 token으로는 본인 회신만 돌아온다', () => {
   const g = ready();
   const a = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
   const b = g.post({ action: 'login', name: '김철수', pin: '9876' }).token;
-  g.post({ action: 'submit', token: a, attend: 'Y', lodge: 'N', home: HOME, file: { name: 'me.pdf', mime: 'application/pdf', b64: Buffer.from('hi').toString('base64') } });
+  g.post({ action: 'submit', ...IDF, token: a, attend: 'Y', lodge: 'N', home: HOME, file: { name: 'me.pdf', mime: 'application/pdf', b64: Buffer.from('hi').toString('base64') } });
   const mineB = g.post({ action: 'mine', token: b });
   assert.strictEqual(mineB.me.name, '김철수'); assert.strictEqual(mineB.me.attend, '');
   assert.ok(!JSON.stringify(mineB).includes('홍길동'));
@@ -35,31 +36,31 @@ test('다시 올리면 이전 파일은 휴지통, 파일 없이 고치면 기�
   const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
   const f = n => ({ name: n, mime: 'x', b64: Buffer.from(n).toString('base64') });
-  g.post({ action: 'submit', token: t, attend: 'Y', lodge: 'N', home: HOME, file: f('a.docx') });
-  g.post({ action: 'submit', token: t, attend: 'Y', lodge: 'N', home: HOME, file: f('b.hwp') });
-  assert.deepStrictEqual(Object.values(g.files).map(x => [x.name, x.trashed]), [['28기_자기소개_홍길동.docx', true], ['28기_자기소개_홍길동.hwp', false]]);
-  const r = g.post({ action: 'submit', token: t, attend: 'N', reason: '병가', home: HOME, absence: f('사유서.pdf') });
+  g.post({ action: 'submit', ...IDF, token: t, attend: 'Y', lodge: 'N', home: HOME, file: f('a.docx') });
+  g.post({ action: 'submit', ...IDF, token: t, attend: 'Y', lodge: 'N', home: HOME, file: f('b.hwp') });
+  assert.deepStrictEqual(Object.values(g.files).filter(x => x.name.startsWith('28기_자기소개_')).map(x => [x.name, x.trashed]), [['28기_자기소개_홍길동.docx', true], ['28기_자기소개_홍길동.hwp', false]]);
+  const r = g.post({ action: 'submit', ...IDF, token: t, attend: 'N', reason: '병가', home: HOME, absence: f('사유서.pdf') });
   assert.ok(r.ok); assert.strictEqual(r.me.fileName, '28기_자기소개_홍길동.hwp'); assert.strictEqual(r.me.reason, '병가');
 });
 test('필수값: 참석이면 거주지·파일, 불참이면 사유', () => {
   const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
-  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'Y', home: HOME }).error, 'need_file');
-  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'Y', file: { name: 'a.pdf', mime: 'x', b64: 'aGk=' } }).error, 'need_home');
-  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'N' }).error, 'need_reason');
-  assert.strictEqual(g.post({ action: 'submit', token: t, attend: '?' }).error, 'need_attend');
+  assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: 'Y', home: HOME }).error, 'need_file');
+  assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: 'Y', file: { name: 'a.pdf', mime: 'x', b64: 'aGk=' } }).error, 'need_home');
+  assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: 'N' }).error, 'need_reason');
+  assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: '?' }).error, 'need_attend');
 });
 test('35MB 넘는 파일은 거부(서버 한계)', () => {
   const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
   const big = Buffer.alloc(35 * 1024 * 1024 + 1).toString('base64');
-  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'Y', lodge: 'N', home: HOME, file: { name: 'a.pdf', mime: 'x', b64: big } }).error, 'too_big');
+  assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: 'Y', lodge: 'N', home: HOME, file: { name: 'a.pdf', mime: 'x', b64: big } }).error, 'too_big');
 });
 test('마감 지나면 제출 거부, 조회는 됨', () => {
   const g = ready();
   g.post({ action: 'setConfig', pin: '13572468', deadline: '2000-01-01', kakaoUrl: 'https://open.kakao.com/o/x' });
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
-  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'N', reason: 'x' }).error, 'deadline_passed');
+  assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: 'N', reason: 'x' }).error, 'deadline_passed');
   assert.ok(g.post({ action: 'mine', token: t }).ok);
 });
 test('doGet에는 설정만, 명단·번호 없음', () => {
@@ -71,7 +72,7 @@ test('관리자: PIN 틀리면 거부, 맞으면 전원·배치·좌표', () => 
   const g = ready();
   assert.strictEqual(g.post({ action: 'list', pin: '0000' }).error, 'pin');
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
-  g.post({ action: 'submit', token: t, attend: 'Y', lodge: 'N', home: HOME, file: { name: 'a.pdf', mime: 'x', b64: 'aGk=' } });
+  g.post({ action: 'submit', ...IDF, token: t, attend: 'Y', lodge: 'N', home: HOME, file: { name: 'a.pdf', mime: 'x', b64: 'aGk=' } });
   assert.ok(g.post({ action: 'setPlacement', pin: '13572468', name: '홍길동', placement: '1팀 남양주영업소' }).ok);
   assert.ok(g.post({ action: 'saveCoord', pin: '13572468', key: '경기 구리시 사노동', lat: 37.63, lng: 127.14 }).ok);
   const L = g.post({ action: 'list', pin: '13572468' });
@@ -84,7 +85,7 @@ test('관리자: PIN 틀리면 거부, 맞으면 전원·배치·좌표', () => 
 test('명단 다시 저장해도 기존 회신·배치는 남고, 새로 저장(replace)하면 빠진 사람은 목록에서 빠짐', () => {
   const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
-  g.post({ action: 'submit', token: t, attend: 'N', reason: 'x', absence: { name: 's.pdf', mime: 'x', b64: 'aGk=' } });
+  g.post({ action: 'submit', ...IDF, token: t, attend: 'N', reason: 'x', absence: { name: 's.pdf', mime: 'x', b64: 'aGk=' } });
   g.post({ action: 'saveRoster', pin: '13572468', rows: [{ name: '홍길동', pin4: '0567' }], mode: 'replace' });
   const L = g.post({ action: 'list', pin: '13572468' });
   assert.deepStrictEqual(L.rows.map(r => [r.name, r.attend]), [['홍길동', 'N']]);
@@ -138,8 +139,8 @@ test('이름이 아주 길어도 정상 오류', () => {
 test('파일을 미리 올렸는데 필수값이 빠지면 그 파일은 휴지통', () => {
   const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
-  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'Y', file: { name: 'a.pdf', mime: 'x', b64: 'aGk=' } }).error, 'need_home');
-  assert.deepStrictEqual(Object.values(g.files).map(f => f.trashed), [true]);
+  assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: 'Y', file: { name: 'a.pdf', mime: 'x', b64: 'aGk=' } }).error, 'need_home');
+  assert.ok(Object.values(g.files).length === 3 && Object.values(g.files).every(f => f.trashed));
   assert.strictEqual(g.post({ action: 'mine', token: t }).me.fileName, '');
 });
 
@@ -147,10 +148,10 @@ test('부분·전체 불참은 불참사유서 필수, 부분 불참은 거주�
   const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
   const f = n => ({ name: n, mime: 'x', b64: Buffer.from(n).toString('base64') });
-  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'N', reason: '병가' }).error, 'need_absence');
-  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'P', reason: '24일 불참', absence: f('s.pdf'), lodge: 'N', file: f('a.pdf') }).error, 'need_home');
+  assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: 'N', reason: '병가' }).error, 'need_absence');
+  assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: 'P', reason: '24일 불참', absence: f('s.pdf'), lodge: 'N', file: f('a.pdf') }).error, 'need_home');
   assert.strictEqual(Object.values(g.files).filter(x => !x.trashed).length, 0);
-  const r = g.post({ action: 'submit', token: t, attend: 'P', reason: '24일 불참', absence: f('s.pdf'), home: HOME, lodge: 'N', file: f('a.pdf') });
+  const r = g.post({ action: 'submit', ...IDF, token: t, attend: 'P', reason: '24일 불참', absence: f('s.pdf'), home: HOME, lodge: 'N', file: f('a.pdf') });
   assert.ok(r.ok); assert.strictEqual(r.me.absenceName, '28기_불참사유서_홍길동.pdf'); assert.strictEqual(r.me.fileName, '28기_자기소개_홍길동.pdf');
   const L = g.post({ action: 'list', pin: '13572468' }).rows.find(x => x.name === '홍길동');
   assert.strictEqual(L.attend, 'P'); assert.ok(L.absenceUrl.startsWith('https://drive/'));
@@ -159,11 +160,11 @@ test('숙소: 참석이면 필수, 희망이면 날짜 하나 이상(허용된 �
   const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
   const file = { name: 'a.pdf', mime: 'x', b64: 'aGk=' };
-  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'Y', home: HOME, file }).error, 'need_lodge');
-  assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'Y', home: HOME, file, lodge: 'Y', lodgeDays: ['12/25'] }).error, 'need_lodge_days');
-  const r = g.post({ action: 'submit', token: t, attend: 'Y', home: HOME, file, lodge: 'Y', lodgeDays: ['12/28', '12/20', 'x'] });
+  assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: 'Y', home: HOME, file }).error, 'need_lodge');
+  assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: 'Y', home: HOME, file, lodge: 'Y', lodgeDays: ['12/25'] }).error, 'need_lodge_days');
+  const r = g.post({ action: 'submit', ...IDF, token: t, attend: 'Y', home: HOME, file, lodge: 'Y', lodgeDays: ['12/28', '12/20', 'x'] });
   assert.ok(r.ok); assert.strictEqual(r.me.lodge, 'Y'); assert.deepStrictEqual(r.me.lodgeDays, ['12/20', '12/28']);
-  const r2 = g.post({ action: 'submit', token: t, attend: 'Y', home: HOME, lodge: 'N' });
+  const r2 = g.post({ action: 'submit', ...IDF, token: t, attend: 'Y', home: HOME, lodge: 'N' });
   assert.ok(r2.ok); assert.deepStrictEqual(r2.me.lodgeDays, []);
 });
 test('명단 소속 저장·조회, 목록에 없는 소속은 거부', () => {
@@ -177,7 +178,7 @@ test('명단 소속 저장·조회, 목록에 없는 소속은 거부', () => {
 test('명단 추가 입력: 새 이름은 추가, 같은 이름은 번호·소속 수정, 나머지는 유지', () => {
   const g = ready();   // 홍길동 0567, 김철수 9876
   const t = g.post({ action: 'login', name: '김철수', pin: '9876' }).token;
-  g.post({ action: 'submit', token: t, attend: 'N', reason: 'x', absence: { name: 's.pdf', mime: 'x', b64: 'aGk=' } });
+  g.post({ action: 'submit', ...IDF, token: t, attend: 'N', reason: 'x', absence: { name: 's.pdf', mime: 'x', b64: 'aGk=' } });
   const r = g.post({ action: 'saveRoster', pin: '13572468', rows: [{ name: '이영희', pin4: '1209', dept: 'ENG' }, { name: '홍길동', pin4: '1111', dept: 'R&D' }] });
   assert.ok(r.ok);
   assert.deepStrictEqual(r.rows.map(x => [x.name, x.dept]), [['홍길동', 'R&D'], ['김철수', ''], ['이영희', 'ENG']]);
@@ -203,7 +204,7 @@ test('직접 업로드: 업로드 주소 발급(본인 이름으로 저장, 사�
 test('직접 업로드: 올린 파일 id로 제출, 남의 이름·다른 폴더 파일은 거부, 35MB 넘어도 됨', () => {
   const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
-  const base = { action: 'submit', token: t, attend: 'Y', lodge: 'N', home: { sido: '서울', sigungu: '용산구', dong: '한강로동' } };
+  const base = { action: 'submit', ...IDF, token: t, attend: 'Y', lodge: 'N', home: { sido: '서울', sigungu: '용산구', dong: '한강로동' } };
   const other = g.directUpload('28기_자기소개_김철수.pdf');
   assert.strictEqual(g.post(Object.assign({}, base, { file: { id: other, name: 'a.pdf' } })).error, 'bad_file');
   const outside = g.directUpload('28기_자기소개_홍길동.pdf', 10, 'X');
@@ -233,7 +234,7 @@ test('모바일사원증: 작성한 신청서 + jpg 사진 필수, 이름 맞춰
   const r2 = g.post({ action: 'idcard', token: t, idform: form('신청서.pdf') });
   assert.strictEqual(r2.me.idformName, '28기_사원증신청서_홍길동.pdf'); assert.strictEqual(r2.me.photoName, '26신입사원_홍길동.jpg');
   assert.strictEqual(Object.values(g.files).filter(f => !f.trashed).length, 2);
-  g.post({ action: 'submit', token: t, attend: 'N', reason: 'x', absence: form('s.pdf') });
+  g.post({ action: 'submit', ...IDF, token: t, attend: 'N', reason: 'x', absence: form('s.pdf') });
   const L = g.post({ action: 'list', pin: '13572468' }).rows.find(x => x.name === '홍길동');
   assert.ok(L.idformUrl.startsWith('https://drive/') && L.photoUrl.startsWith('https://drive/') && L.idAt);
   assert.strictEqual(g.sheets['회신'].data[0][16], '신청서ID');
@@ -253,4 +254,16 @@ test('예전 머리글이 있으면 새 머리글로 고침', () => {
   g.sheets['회신'].data[0][16] = '영문이름';
   g.post({ action: 'list', pin: '13572468' });
   assert.strictEqual(g.sheets['회신'].data[0][16], '신청서ID');
+});
+
+test('사전제출 한 번에: 사원증 신청서·사진 없으면 거부, 있으면 같이 저장', () => {
+  const g = ready();
+  const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
+  const base = { action: 'submit', token: t, attend: 'Y', lodge: 'N', home: HOME, file: { name: 'a.pdf', mime: 'x', b64: 'aGk=' } };
+  assert.strictEqual(g.post(base).error, 'need_idform');
+  assert.strictEqual(g.post(Object.assign({}, base, { idform: IDF.idform })).error, 'need_photo');
+  const r = g.post(Object.assign({}, base, IDF));
+  assert.ok(r.ok); assert.strictEqual(r.me.idformName, '28기_사원증신청서_홍길동.docx'); assert.strictEqual(r.me.photoName, '26신입사원_홍길동.jpg');
+  const r2 = g.post({ action: 'submit', token: t, attend: 'Y', lodge: 'Y', lodgeDays: ['12/20'], home: HOME });
+  assert.ok(r2.ok, '이미 낸 파일은 다시 안 내도 됨'); assert.strictEqual(r2.me.photoName, '26신입사원_홍길동.jpg');
 });
