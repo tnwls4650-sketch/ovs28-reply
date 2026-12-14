@@ -829,8 +829,8 @@ async function geocode(q){
 }
 function adminRoster(v){
   const cur = A.data.rows.map(r => r.name);
-  v.innerHTML = `<section class="card"><h2>대상자 명단</h2><p class="sub">엑셀에서 <b>이름</b>과 <b>휴대폰 번호</b> 두 칸을 복사해 붙여 넣으세요. 번호는 뒤 4자리만 저장해요. 저장하면 명단 전체가 바뀌고, 이미 받은 회신은 그대로 남아요.</p>
-    <div class="grid2"><div class="fg"><textarea id="rt" style="min-height:240px" placeholder="홍길동\t010-1234-5678\n김철수\t010-9876-5432"></textarea></div>
+  v.innerHTML = `<section class="card"><h2>대상자 명단</h2><p class="sub"><b>이름</b>과 <b>휴대폰 번호 뒤 4자리</b>를 한 줄에 한 명씩 넣으세요(엑셀 두 칸 복사·붙여넣기 가능). 대상자는 이 4자리로 로그인해요. 저장하면 명단 전체가 바뀌고, 이미 받은 회신은 그대로 남아요.</p>
+    <div class="grid2"><div class="fg"><textarea id="rt" style="min-height:240px" placeholder="홍길동\t5678\n김철수\t0432"></textarea></div>
       <div><div class="fg"><span class="lab">미리보기</span><div class="prev" id="rp"><span style="color:var(--muted)">붙여 넣으면 여기에 보여요.</span></div></div>
       <div class="err" id="rerr" style="margin-top:8px"></div>
       <button class="btn gold" id="rs" style="margin-top:10px" disabled>명단 저장</button></div></div>
