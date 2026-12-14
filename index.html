@@ -350,7 +350,7 @@ const ERR = {
   need_attend: '참석 여부를 골라 주세요.', need_reason: '불참 일정과 사유를 적어 주세요.',
   need_absence: '불참사유서 파일을 올려 주세요.', need_lodge: '숙소 지원이 필요한지 골라 주세요.', need_lodge_days: '숙소가 필요한 날짜를 하나 이상 골라 주세요.',
   need_home: '거주지를 검색해서 골라 주세요.', need_file: '자기소개 파일을 올려 주세요.',
-  too_big: '파일이 10MB를 넘어요. 용량을 줄여서 올려 주세요.', empty_file: '빈 파일이에요. 다시 골라 주세요.',
+  too_big: '파일이 너무 커서 서버가 받을 수 없어요(35MB 초과). 용량을 줄이거나 문의로 알려 주세요.', empty_file: '빈 파일이에요. 다시 골라 주세요.',
   pin: '관리자 번호가 맞지 않아요.', roster: '명단에 빈 칸·중복 이름·4자리가 아닌 번호가 있어요.',
   network: '연결이 불안정해요. 잠시 후 다시 시도해 주세요.',
   busy: '지금 접속이 몰려 있어요. 잠시 후 다시 눌러 주세요.',
@@ -589,7 +589,7 @@ function viewReply(v){
   const opt = (k, label, sub) => `<button type="button" class="opt${D.attend === k ? ' on' : ''}" data-att="${k}" role="radio" aria-checked="${D.attend === k}" ${dis}><span class="dot"></span><span>${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
   const drop = (id, cur, nowName) => `${nowName && !cur ? `<div class="file-now">📎 제출 파일: ${esc(nowName)}</div>` : ''}
         <label class="drop" data-drop="${id}" ${lock ? 'hidden' : ''}><input type="file" hidden>
-          ${cur ? `<b>📄 ${esc(cur.name)}</b><br><span>${sizeText(cur)} · 다시 누르면 변경</span>` : `<b>${nowName ? '파일 변경' : '파일 선택'}</b><br><span>클릭 또는 끌어다 놓기 (10MB 이하)</span>`}
+          ${cur ? `<b>📄 ${esc(cur.name)}</b><br><span>${sizeText(cur)} · 다시 누르면 변경</span>` : `<b>${nowName ? '파일 변경' : '파일 선택'}</b><br><span>클릭 또는 끌어다 놓기 (큰 파일은 올리는 데 1~2분 걸릴 수 있어요)</span>`}
         </label>`;
   v.innerHTML = `<div class="view">
     ${submitted()
@@ -640,7 +640,7 @@ function viewReply(v){
   const hs = $('#hs'); if(hs) hs.onclick = () => { keep(); openPostcode(h => { D.home = h; viewReply(v); }); };
   v.querySelectorAll('[data-drop]').forEach(drop => {
     const key = drop.dataset.drop, fi = drop.querySelector('input');
-    const pick = f => { if(!f) return; if(f.size > 10 * 1048576){ $('#re').textContent = ERR.too_big; return; } if(!f.size){ $('#re').textContent = ERR.empty_file; return; } keep(); D[key] = f; viewReply(v); };
+    const pick = f => { if(!f) return; if(f.size > 35 * 1048576){ $('#re').textContent = ERR.too_big; return; } if(!f.size){ $('#re').textContent = ERR.empty_file; return; } keep(); D[key] = f; viewReply(v); };
     fi.onchange = () => pick(fi.files[0]);
     drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
     drop.ondragleave = () => drop.classList.remove('over');

@@ -24,7 +24,7 @@ const LODGE_DAYS = ['12/20', '12/23', '12/27', '12/28'];   // 숙소 지원 가�
 const UPLOADS = { file: '28기_자기소개_', absence: '28기_불참사유서_' };
 // 대상자에게 보여 주는 설정: 회신 마감일, 단체 카톡방, 연수원 이름·주소, 본사 주소, 모임 안내
 const CONFIG_KEYS = ['deadline', 'kakaoUrl', 'campusName', 'campusAddr', 'hqAddr', 'notice'];
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_BYTES = 35 * 1024 * 1024;   // 앱 자체 제한 없음. 구글 서버 한계(요청 50MB, base64로 약 1.33배)에 맞춘 안전선
 const FAIL_LIMIT = 5, LOCK_SEC = 600, TOKEN_SEC = 6 * 3600;
 const GLOBAL_FAIL_LIMIT = 30, GLOBAL_LOCK_SEC = 3600;     // 이름 상관없이 1시간에 30번 틀리면 전체 잠금
 const ADMIN_FAIL_LIMIT = 5, ADMIN_LOCK_SEC = 1800;        // 관리자 PIN 5번 틀리면 30분 잠금

@@ -49,10 +49,10 @@ test('필수값: 참석이면 거주지·파일, 불참이면 사유', () => {
   assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'N' }).error, 'need_reason');
   assert.strictEqual(g.post({ action: 'submit', token: t, attend: '?' }).error, 'need_attend');
 });
-test('10MB 넘는 파일은 거부', () => {
+test('35MB 넘는 파일은 거부(서버 한계)', () => {
   const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
-  const big = Buffer.alloc(10 * 1024 * 1024 + 1).toString('base64');
+  const big = Buffer.alloc(35 * 1024 * 1024 + 1).toString('base64');
   assert.strictEqual(g.post({ action: 'submit', token: t, attend: 'Y', lodge: 'N', home: HOME, file: { name: 'a.pdf', mime: 'x', b64: big } }).error, 'too_big');
 });
 test('마감 지나면 제출 거부, 조회는 됨', () => {
