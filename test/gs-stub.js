@@ -24,7 +24,7 @@ function makeSheet(name){
 function load(opts = {}){
   const sheets = {};
   const ss = { getId: () => 'S', getSheetByName: n => sheets[n] || null, insertSheet: n => (sheets[n] = makeSheet(n)), getUrl: () => 'https://sheet' };
-  const files = {}; let fid = 0;
+  const files = {}, fetches = []; let fid = 0;
   const props = Object.assign({ ADMIN_PIN: '13572468', SHEET_ID: 'S', FOLDER_ID: 'F' }, opts.props);
   Object.keys(props).forEach(k => { if (props[k] === null) delete props[k]; });
   const cache = {}; let now = opts.now || Date.now();
@@ -34,9 +34,12 @@ function load(opts = {}){
     DriveApp: {
       getFolderById: () => ({ createFile(blob){ const id = 'f' + (++fid); files[id] = { name: blob.name, trashed: false, size: blob.bytes.length };
         return { getId: () => id, getUrl: () => 'https://drive/' + id, getName: () => blob.name }; } }),
-      getFileById: id => ({ setTrashed(t){ files[id].trashed = t; } }),
+      getFileById: id => { if(!files[id]) throw new Error('no file'); return { setTrashed(t){ files[id].trashed = t; }, getId: () => id, getName: () => files[id].name,
+        getUrl: () => 'https://drive/' + id, getSize: () => files[id].size, getParents: () => { const p = [files[id].parent || 'F']; return { hasNext: () => p.length > 0, next: () => ({ getId: () => p.shift() }) }; } }; },
       createFolder: () => ({ getId: () => 'F' })
     },
+    ScriptApp: { getOAuthToken: () => 'T' },
+    UrlFetchApp: { fetch: (url, o) => { fetches.push({ url, o }); return { getResponseCode: () => 200, getAllHeaders: () => ({ Location: 'https://upload/session1' }) }; } },
     Utilities: { getUuid: () => 'tok' + Math.random().toString(36).slice(2), base64Decode: s => Buffer.from(s, 'base64'),
       newBlob: (bytes, mime, name) => ({ bytes, mime, name }) },
     CacheService: { getScriptCache: () => ({ get: k => (cache[k] && cache[k].exp > now) ? cache[k].v : null,
@@ -50,6 +53,8 @@ function load(opts = {}){
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../apps-script/Code.gs'), 'utf8'), ctx);
   const post = body => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(body) } }).s);
   const get = () => JSON.parse(ctx.doGet({}).s);
-  return { ctx, post, get, sheets, files, props, advance: ms => { now += ms; } };
+  // 브라우저가 드라이브에 직접 올린 것처럼 파일을 만든다
+  const directUpload = (name, size = 10, parent = 'F') => { const id = 'd' + (++fid); files[id] = { name, trashed: false, size, parent }; return id; };
+  return { ctx, post, get, sheets, files, props, fetches, directUpload, advance: ms => { now += ms; } };
 }
 module.exports = { load };

@@ -26,6 +26,8 @@ const UPLOADS = { file: '28기_자기소개_', absence: '28기_불참사유서_'
 // 대상자에게 보여 주는 설정: 회신 마감일, 단체 카톡방, 연수원 이름·주소, 본사 주소, 모임 안내
 const CONFIG_KEYS = ['deadline', 'kakaoUrl', 'campusName', 'campusAddr', 'hqAddr', 'notice'];
 const MAX_BYTES = 35 * 1024 * 1024;   // 앱 자체 제한 없음. 구글 서버 한계(요청 50MB, base64로 약 1.33배)에 맞춘 안전선
+// 파일은 브라우저 → 구글 드라이브로 직접 올림(빠름). 이 사이트 주소에서 온 업로드만 받도록 세션에 표시.
+const UPLOAD_ORIGIN = 'https://tnwls4650-sketch.github.io';
 const FAIL_LIMIT = 5, LOCK_SEC = 600, TOKEN_SEC = 6 * 3600;
 const GLOBAL_FAIL_LIMIT = 30, GLOBAL_LOCK_SEC = 3600;     // 이름 상관없이 1시간에 30번 틀리면 전체 잠금
 const ADMIN_FAIL_LIMIT = 5, ADMIN_LOCK_SEC = 1800;        // 관리자 PIN 5번 틀리면 30분 잠금
@@ -39,6 +41,11 @@ function doPost(e){
   let b;
   try { b = JSON.parse((e.postData && e.postData.contents) || '{}'); }
   catch(err){ return out_({ ok: false, error: 'bad_json' }); }
+  // 직접 업로드 주소 발급 (시트를 건드리지 않으므로 잠금 없이)
+  if(b.action === 'uploadUrl'){
+    try { return out_(uploadUrl_(b)); }
+    catch(err){ return out_({ ok: false, error: 'upload_init' }); }
+  }
   // 큰 파일은 잠금 밖에서 먼저 드라이브에 올린다 (잠금을 오래 잡으면 다른 사람 요청이 밀림)
   if(b.action === 'submit' && (b.file || b.absence)){
     try { const pre = preUpload_(b); if(pre) return out_(pre); }
@@ -155,25 +162,62 @@ function submit_(b){
   return { ok: true, me: me_(name) };
 }
 
+// 드라이브에 저장될 이름: 28기_자기소개_홍길동.pdf
+function uploadName_(key, name, fileName){
+  const ext = (String(fileName || '').match(/\.([A-Za-z0-9]{1,6})$/) || [, 'bin'])[1].toLowerCase();
+  return UPLOADS[key] + name + '.' + ext;
+}
+// 브라우저가 파일을 드라이브로 바로 보낼 수 있는 1회용 업로드 주소(resumable 세션)를 만들어 준다
+function uploadUrl_(b){
+  const name = who_(b.token);
+  if(!name) return { ok: false, error: 'auth' };
+  if(deadlinePassed_()) return { ok: false, error: 'deadline_passed' };
+  if(!UPLOADS[b.key]) return { ok: false, error: 'bad_file' };
+  const size = Math.floor(Number(b.size) || 0);
+  if(size <= 0) return { ok: false, error: 'empty_file' };
+  const mime = String(b.mime || 'application/octet-stream').slice(0, 120);
+  const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=id', {
+    method: 'post', contentType: 'application/json; charset=UTF-8', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size), Origin: UPLOAD_ORIGIN },
+    payload: JSON.stringify({ name: uploadName_(b.key, name, b.name), parents: [prop_('FOLDER_ID')], mimeType: mime })
+  });
+  const h = res.getAllHeaders(), url = h.Location || h.location;
+  if(res.getResponseCode() !== 200 || !url) return { ok: false, error: 'upload_init' };
+  return { ok: true, url: url };
+}
+// 직접 올린 파일 확인: 우리 폴더에 있고, 본인 이름으로 된 파일인지
+function claimUpload_(key, name, x){
+  let f;
+  try { f = DriveApp.getFileById(String(x.id)); } catch(err){ return { error: 'bad_file' }; }
+  if(f.getName() !== uploadName_(key, name, x.name)) return { error: 'bad_file' };
+  const folderId = prop_('FOLDER_ID'), it = f.getParents();
+  let inFolder = false;
+  while(it.hasNext()) if(it.next().getId() === folderId) inFolder = true;
+  if(!inFolder) return { error: 'bad_file' };
+  if(!f.getSize()) return { error: 'empty_file' };
+  return { up: { id: f.getId(), url: f.getUrl(), name: f.getName() } };
+}
 // 잠금 밖: 본인 확인·마감·크기 확인 후 드라이브에 새 파일을 만들어 b.__file에 둔다. 문제가 있으면 오류 객체를 돌려준다.
 function preUpload_(b){
   const name = who_(b.token);
   if(!name) return { ok: false, error: 'auth' };
   if(deadlinePassed_()) return { ok: false, error: 'deadline_passed' };
-  const blobs = {};
+  const blobs = {}, claimed = {};
   for(const key of Object.keys(UPLOADS)){
     const x = b[key];
     if(!x) continue;
+    if(x.id){ const c = claimUpload_(key, name, x); if(c.error) return { ok: false, error: c.error }; claimed[key] = c.up; continue; }
     const b64 = String(x.b64 || '');
     if(b64.length * 3 / 4 > MAX_BYTES + 3) return { ok: false, error: 'too_big' };   // 풀기 전에 크기 확인
     const bytes = Utilities.base64Decode(b64);
     if(bytes.length > MAX_BYTES) return { ok: false, error: 'too_big' };
     if(!bytes.length) return { ok: false, error: 'empty_file' };
-    const ext = (String(x.name || '').match(/\.([A-Za-z0-9]{1,6})$/) || [, 'bin'])[1].toLowerCase();
-    blobs[key] = Utilities.newBlob(bytes, String(x.mime || 'application/octet-stream'), UPLOADS[key] + name + '.' + ext);
+    blobs[key] = Utilities.newBlob(bytes, String(x.mime || 'application/octet-stream'), uploadName_(key, name, x.name));
   }
-  const folder = DriveApp.getFolderById(prop_('FOLDER_ID'));
   b.__up = {};
+  Object.keys(claimed).forEach(key => { b.__up[key] = claimed[key]; b[key] = true; });
+  if(!Object.keys(blobs).length) return null;
+  const folder = DriveApp.getFolderById(prop_('FOLDER_ID'));
   Object.keys(blobs).forEach(key => { const f = folder.createFile(blobs[key]); b.__up[key] = { id: f.getId(), url: f.getUrl(), name: f.getName() }; b[key] = true; });   // 원본 데이터는 더 들고 있지 않음
   return null;
 }
@@ -278,6 +322,13 @@ function sheet_(name){
 // 수식으로 읽히지 않게 (= + - @ 로 시작하는 값 앞에 ')
 function safe_(v){ v = String(v == null ? '' : v); return /^[=+\-@]/.test(v) ? "'" + v : v; }
 function out_(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* 직접 업로드 권한 승인용: 편집기에서 이 함수를 한 번 실행 → 권한 허용 (외부 요청·드라이브) */
+function authorizeUpload(){
+  UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/about?fields=user', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
+  DriveApp.getFolderById(prop_('FOLDER_ID')).getName();
+  console.log('직접 업로드 권한 확인 완료');
+}
 
 /* 처음 한 번 편집기에서 실행: 시트·폴더 생성, 관리자 PIN 지정 */
 function setup(){

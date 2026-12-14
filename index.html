@@ -357,7 +357,7 @@ const ERR = {
   need_attend: '참석 여부를 골라 주세요.', need_reason: '불참 일정과 사유를 적어 주세요.',
   need_absence: '불참사유서 파일을 올려 주세요.', need_lodge: '숙소 지원이 필요한지 골라 주세요.', need_lodge_days: '숙소가 필요한 날짜를 하나 이상 골라 주세요.',
   need_home: '거주지를 검색해서 골라 주세요.', need_file: '자기소개 파일을 올려 주세요.',
-  too_big: '파일이 너무 커서 서버가 받을 수 없어요(35MB 초과). 용량을 줄이거나 문의로 알려 주세요.', empty_file: '빈 파일이에요. 다시 골라 주세요.',
+  too_big: '파일이 너무 커서 서버가 받을 수 없어요(35MB 초과). 용량을 줄이거나 문의로 알려 주세요.', empty_file: '빈 파일이에요. 다시 골라 주세요.', bad_file: '파일 확인에 실패했어요. 파일을 다시 골라 제출해 주세요.',
   pin: '관리자 비밀번호가 맞지 않아요.', roster: '명단에 빈 칸·중복 이름·4자리가 아닌 번호·잘못된 소속(R&D·일반관리·ENG만)이 있어요.',
   network: '연결이 불안정해요. 잠시 후 다시 시도해 주세요.',
   busy: '지금 접속이 몰려 있어요. 잠시 후 다시 눌러 주세요.',
@@ -596,7 +596,7 @@ function viewReply(v){
   const opt = (k, label, sub) => `<button type="button" class="opt${D.attend === k ? ' on' : ''}" data-att="${k}" role="radio" aria-checked="${D.attend === k}" ${dis}><span class="dot"></span><span>${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
   const drop = (id, cur, nowName) => `${nowName && !cur ? `<div class="file-now">📎 제출 파일: ${esc(nowName)}</div>` : ''}
         <label class="drop" data-drop="${id}" ${lock ? 'hidden' : ''}><input type="file" hidden>
-          ${cur ? `<b>📄 ${esc(cur.name)}</b><br><span>${sizeText(cur)} · 다시 누르면 변경</span>` : `<b>${nowName ? '파일 변경' : '파일 선택'}</b><br><span>클릭 또는 끌어다 놓기 (큰 파일은 올리는 데 1~2분 걸릴 수 있어요)</span>`}
+          ${cur ? `<b>📄 ${esc(cur.name)}</b><br><span>${sizeText(cur)} · 다시 누르면 변경</span>` : `<b>${nowName ? '파일 변경' : '파일 선택'}</b><br><span>클릭 또는 끌어다 놓기 (용량 제한 없음 · 올리는 동안 진행률 표시)</span>`}
         </label>`;
   v.innerHTML = `<div class="view">
     ${submitted()
@@ -647,7 +647,7 @@ function viewReply(v){
   const hs = $('#hs'); if(hs) hs.onclick = () => { keep(); openPostcode(h => { D.home = h; viewReply(v); }); };
   v.querySelectorAll('[data-drop]').forEach(drop => {
     const key = drop.dataset.drop, fi = drop.querySelector('input');
-    const pick = f => { if(!f) return; if(f.size > 35 * 1048576){ $('#re').textContent = ERR.too_big; return; } if(!f.size){ $('#re').textContent = ERR.empty_file; return; } keep(); D[key] = f; viewReply(v); };
+    const pick = f => { if(!f) return; if(!f.size){ $('#re').textContent = ERR.empty_file; return; } keep(); D[key] = f; viewReply(v); };
     fi.onchange = () => pick(fi.files[0]);
     drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
     drop.ondragleave = () => drop.classList.remove('over');
@@ -666,10 +666,26 @@ function viewReply(v){
       : comes && !D.file && !me.fileName ? 'need_file' : '';
     if(need){ err.textContent = ERR[need]; return; }
     btn.disabled = true; btn.textContent = D.file || D.absence ? '파일 올리는 중…' : '제출 중…';
-    const pack = async f => f ? { name: f.name, mime: f.type || 'application/octet-stream', b64: await toB64(f) } : null;
+    // 파일은 드라이브로 직접(빠름, 진행률 표시). 안 되면 예전 방식(서버 경유, 35MB까지)으로 자동 전환
+    const sel = [comes && D.file ? ['file', D.file] : null, absent && D.absence ? ['absence', D.absence] : null].filter(Boolean);
+    const total = sel.reduce((s, x) => s + x[1].size, 0) || 1, done = {};
+    const prog = () => { const p = Math.min(99, Math.floor(Object.values(done).reduce((s, n) => s + n, 0) / total * 100)); btn.textContent = `파일 올리는 중… ${p}%`; };
+    const pack = async ([key, f]) => {
+      try{ return await uploadDirect(key, f, n => { done[key] = n; prog(); }); }
+      catch(x){
+        if(x === 'auth' || x === 'deadline_passed' || x === 'empty_file') throw x;
+        if(f.size > 35 * 1048576) throw 'too_big';
+        btn.textContent = '파일 올리는 중…';
+        return { name: f.name, mime: f.type || 'application/octet-stream', b64: await toB64(f) };
+      }
+    };
     let file = null, absence = null;
-    try{ file = comes ? await pack(D.file) : null; absence = absent ? await pack(D.absence) : null; }
-    catch(x){ err.textContent = '파일을 읽지 못했어요. 다시 골라 주세요.'; btn.disabled = false; btn.textContent = '제출하기'; return; }
+    try{ const got = await Promise.all(sel.map(pack)); sel.forEach((x, i) => { if(x[0] === 'file') file = got[i]; else absence = got[i]; }); }
+    catch(x){
+      if(x === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.draft = null; renderLogin(ERR.auth); return; }
+      err.textContent = typeof x === 'string' && ERR[x] ? ERR[x] : '파일을 읽지 못했어요. 다시 골라 주세요.'; btn.disabled = false; btn.textContent = '다시 제출하기'; return;
+    }
+    if(sel.length) btn.textContent = '제출 중…';
     const r = await api('submit', { token: S.token, attend: D.attend, reason: absent ? D.reason : '', home: comes ? D.home : null, lodge: comes ? D.lodge : '', lodgeDays: comes && D.lodge === 'Y' ? D.lodgeDays : [], file, absence });
     if(!r.ok){
       if(r.error === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.draft = null; renderLogin(ERR.auth); return; }
@@ -677,6 +693,20 @@ function viewReply(v){
     }
     S.me = r.me; S.draft = null; toast('제출 완료'); renderMain();
   };
+}
+// 서버에서 1회용 업로드 주소를 받아 파일을 구글 드라이브로 바로 보냄 → { id, name }
+async function uploadDirect(key, f, onProgress){
+  if(PRACTICE) throw 'practice';
+  const u = await api('uploadUrl', { token: S.token, key, name: f.name, mime: f.type || 'application/octet-stream', size: f.size });
+  if(!u.ok) throw u.error || 'upload_init';
+  return new Promise((ok, no) => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', u.url);
+    x.upload.onprogress = e => onProgress(e.loaded);
+    x.onload = () => { if(x.status === 200 || x.status === 201){ try{ const j = JSON.parse(x.responseText); if(j.id) return ok({ id: j.id, name: f.name }); }catch(e){} } no('upload_put'); };
+    x.onerror = () => no('upload_put');
+    x.send(f);
+  });
 }
 const toB64 = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = no; r.readAsDataURL(f); });
 

@@ -186,3 +186,34 @@ test('명단 추가 입력: 새 이름은 추가, 같은 이름은 번호·소�
   assert.strictEqual(g.post({ action: 'login', name: '홍길동', pin: '0567' }).ok, false);
   assert.ok(g.post({ action: 'login', name: '이영희', pin: '1209' }).token);
 });
+test('직접 업로드: 업로드 주소 발급(본인 이름으로 저장, 사이트 주소 표시)', () => {
+  const g = ready();
+  const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
+  const r = g.post({ action: 'uploadUrl', token: t, key: 'file', name: '나.PDF', mime: 'application/pdf', size: 123 });
+  assert.deepStrictEqual(r, { ok: true, url: 'https://upload/session1' });
+  const f = g.fetches[0];
+  assert.strictEqual(JSON.parse(f.o.payload).name, '28기_자기소개_홍길동.pdf');
+  assert.deepStrictEqual(JSON.parse(f.o.payload).parents, ['F']);
+  assert.strictEqual(f.o.headers['X-Upload-Content-Length'], '123');
+  assert.strictEqual(f.o.headers.Origin, 'https://tnwls4650-sketch.github.io');
+  assert.strictEqual(g.post({ action: 'uploadUrl', token: 'x', key: 'file', name: 'a.pdf', size: 1 }).error, 'auth');
+  assert.strictEqual(g.post({ action: 'uploadUrl', token: t, key: 'etc', name: 'a.pdf', size: 1 }).error, 'bad_file');
+  assert.strictEqual(g.post({ action: 'uploadUrl', token: t, key: 'file', name: 'a.pdf', size: 0 }).error, 'empty_file');
+});
+test('직접 업로드: 올린 파일 id로 제출, 남의 이름·다른 폴더 파일은 거부, 35MB 넘어도 됨', () => {
+  const g = ready();
+  const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
+  const base = { action: 'submit', token: t, attend: 'Y', lodge: 'N', home: { sido: '서울', sigungu: '용산구', dong: '한강로동' } };
+  const other = g.directUpload('28기_자기소개_김철수.pdf');
+  assert.strictEqual(g.post(Object.assign({}, base, { file: { id: other, name: 'a.pdf' } })).error, 'bad_file');
+  const outside = g.directUpload('28기_자기소개_홍길동.pdf', 10, 'X');
+  assert.strictEqual(g.post(Object.assign({}, base, { file: { id: outside, name: 'a.pdf' } })).error, 'bad_file');
+  assert.strictEqual(g.post(Object.assign({}, base, { file: { id: 'nope', name: 'a.pdf' } })).error, 'bad_file');
+  const mine = g.directUpload('28기_자기소개_홍길동.pdf', 200 * 1024 * 1024);
+  const r = g.post(Object.assign({}, base, { file: { id: mine, name: '자소서.pdf' } }));
+  assert.ok(r.ok, JSON.stringify(r));
+  assert.strictEqual(r.me.fileName, '28기_자기소개_홍길동.pdf');
+  const mine2 = g.directUpload('28기_자기소개_홍길동.pdf', 5);
+  assert.ok(g.post(Object.assign({}, base, { file: { id: mine2, name: 'b.pdf' } })).ok);
+  assert.strictEqual(g.files[mine].trashed, true);   // 새 파일로 바꾸면 이전 파일은 휴지통
+});
