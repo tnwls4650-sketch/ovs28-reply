@@ -143,20 +143,31 @@ a.place:hover{border-color:var(--gold);box-shadow:var(--shadow)}
 .form>.fg>.lab.ok::before{background:var(--ok);color:#fff}
 .form>.fg>.lab.ok::after{content:"작성됨";margin-left:10px;font-size:12px;font-weight:800;color:var(--ok);background:var(--ok-soft);border-radius:999px;padding:2px 9px}
 .form>.fg+.fg{border-top:1px solid var(--line2);padding-top:22px}
-.stepper{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;margin:0 0 22px}
-.sbtn{border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;font-size:13.5px;color:var(--muted)}
-.sbtn i{font-style:normal;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--line2);color:var(--muted);font-weight:800;font-size:14px}
+.stepwrap{margin:4px -22px 24px;padding:16px 22px;background:#f7f8fb;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stepper{display:flex;gap:0}
+.sbtn{--cut:16px;flex:1 1 0;min-width:0;position:relative;border:0;background:#e6e9f0;color:var(--muted);height:58px;margin-left:calc(var(--cut) * -1 + 4px);padding:0 calc(var(--cut) + 6px) 0 calc(var(--cut) + 12px);display:flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:14px;white-space:nowrap;
+  clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% 50%,calc(100% - var(--cut)) 100%,0 100%,var(--cut) 50%)}
+.sbtn:first-child{margin-left:0;padding-left:14px;clip-path:polygon(0 0,calc(100% - var(--cut)) 0,100% 50%,calc(100% - var(--cut)) 100%,0 100%);border-radius:12px 0 0 12px}
+.sbtn:last-child{clip-path:polygon(0 0,100% 0,100% 100%,0 100%,var(--cut) 50%);padding-right:14px;border-radius:0 12px 12px 0}
+.sbtn i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#fff;color:var(--muted);font-weight:800;font-size:13px;flex:none}
+.sbtn:hover{filter:brightness(.97)}
+.sbtn.ok{background:var(--ok-soft);color:var(--ok)}
 .sbtn.ok i{background:var(--ok);color:#fff}
-.sbtn.on{border-color:var(--gold);background:var(--gold-soft);color:var(--ink)}
-.sbtn.on i{background:var(--gold);color:var(--navy)}
+.sbtn.on{background:var(--gold);color:var(--navy)}
+.sbtn.on i{background:#fff;color:var(--amber)}
 .sbtn.on.ok i{background:var(--ok);color:#fff}
+.donepop{text-align:center;padding:30px 26px 26px}
+.donepop .big{font-size:46px;line-height:1}
+.donepop h3{margin:14px 0 6px;font:800 22px var(--title)}
+.donepop p{margin:0 0 20px;color:var(--muted);font-size:15px}
+.donepop .btn{display:block;width:100%;text-decoration:none;text-align:center}
+.donepop .btn+.btn{margin-top:8px}
 .snav{display:flex;gap:10px;justify-content:space-between;margin-top:6px}
 .snav .btn{min-width:120px}
 .sum{display:grid;grid-template-columns:120px 1fr auto;gap:12px 14px;align-items:center;font-size:15px;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
 .sum dt{font-weight:700;color:var(--muted);font-size:14px}
 .sum dd{margin:0}
 .sum .go{border:0;background:none;color:var(--amber);font-weight:700;font-size:13px;text-decoration:underline}
-.lead2{margin:-8px 0 20px;font-size:14px;color:var(--muted)}
 .bl{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:3px}
 .bl li{position:relative;padding-left:12px}
 .bl li::before{content:"·";position:absolute;left:2px;font-weight:800}
@@ -349,9 +360,11 @@ button.place{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100
   .choice,.choice.three{grid-template-columns:1fr}
   .check{grid-template-columns:76px 1fr}
   .steps{grid-template-columns:1fr}
-  .stepper{gap:4px}
-  .sbtn{padding:8px 2px;font-size:11.5px;border-radius:12px;letter-spacing:-.03em;white-space:nowrap}
-  .sbtn i{width:24px;height:24px;font-size:12.5px}
+  .stepwrap{margin:4px -18px 20px;padding:12px 10px}
+  .sbtn{--cut:9px;height:54px;flex-direction:column;gap:2px;font-size:11px;letter-spacing:-.04em;padding:0 calc(var(--cut) + 2px) 0 calc(var(--cut) + 4px);margin-left:calc(var(--cut) * -1 + 3px)}
+  .sbtn:first-child{padding-left:6px}
+  .sbtn:last-child{padding-right:6px}
+  .sbtn i{width:20px;height:20px;font-size:11.5px}
   .sum{grid-template-columns:90px 1fr auto;font-size:14px;padding:14px}
   .stats{grid-template-columns:1fr 1fr}
   .grid2{grid-template-columns:1fr}
@@ -723,8 +736,7 @@ function viewReply(v){
         ? `<div class="status wait"><span class="ic">⏳</span><div>모바일사원증 신청서 미제출<small>'사원증' 단계 작성 후 다시 제출 필요 · ${esc(due)}까지</small></div></div>`
         : `<div class="status wait"><span class="ic">⏳</span><div>미제출 · ${esc(due)}까지 제출 필수</div></div>`}
     <section class="card" id="rcard"><div class="kick">Submit</div><h2 style="margin-bottom:14px">사전제출 <small style="font-size:14px;font-weight:500;color:var(--muted)">(본인·교육 담당자만 열람 가능)</small></h2>
-    <p class="lead2">아래 단계 버튼을 하나씩 눌러 작성 → 마지막 <b style="color:var(--ink)">제출</b> 화면에서 제출하기${lock ? '' : left ? ` · 남은 항목 <b style="color:var(--warn)">${left}개</b>` : ' · <b style="color:var(--ok)">모두 작성됨</b>'}</p>
-    <div class="stepper" style="--n:${steps.length}" role="tablist">${steps.map((x, i) => `<button type="button" class="sbtn${i === D.step ? ' on' : ''}${x[0] !== 'done' && ok[x[0]] ? ' ok' : ''}" data-step="${i}" role="tab" aria-selected="${i === D.step}"><i>${x[0] !== 'done' && ok[x[0]] ? '✓' : i + 1}</i>${x[1]}</button>`).join('')}</div>
+    <div class="stepwrap"><div class="stepper" role="tablist">${steps.map((x, i) => `<button type="button" class="sbtn${i === D.step ? ' on' : ''}${x[0] !== 'done' && ok[x[0]] ? ' ok' : ''}" data-step="${i}" role="tab" aria-selected="${i === D.step}"><i>${x[0] !== 'done' && ok[x[0]] ? '✓' : i + 1}</i>${x[1]}</button>`).join('')}</div></div>
     <form class="form" id="rf">
       ${body[cur]()}
       <div class="snav">
@@ -790,7 +802,7 @@ function viewReply(v){
       if(r.error === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.draft = null; renderLogin(ERR.auth); return; }
       err.textContent = errText(r.error); btn.disabled = false; btn.textContent = '다시 제출하기'; return;
     }
-    S.me = r.me; S.draft = null; toast('제출 완료'); renderMain();
+    S.me = r.me; S.draft = null; renderMain(); donePopup();
   };
 }
 // 서버에서 1회용 업로드 주소를 받아 파일을 구글 드라이브로 바로 보냄 → { id, name }
@@ -828,8 +840,25 @@ function loadPostcode(){
 }
 
 /* 단체카톡방 입장 */
+const kakaoUrl = () => /^https?:\/\//i.test(S.config.kakaoUrl || '') ? S.config.kakaoUrl : 'https://open.kakao.com/o/ga2JMo0i';
+// 제출 완료 팝업: 단체 카톡방 입장 안내
+function donePopup(){
+  const m = document.createElement('div');
+  m.className = 'modal';
+  m.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="제출 완료"><div class="donepop">
+    <div class="big">🎉</div><h3>제출 완료!</h3><p>교육 일정 중 안내를 위해<br><b style="color:var(--ink)">단체 카톡방에 입장해 주세요.</b></p>
+    <a class="btn kakao big" href="${esc(kakaoUrl())}" target="_blank" rel="noopener">단체 카톡방 입장하기</a>
+    <button type="button" class="btn big" data-x>닫기</button></div></div>`;
+  document.body.appendChild(m);
+  const close = () => { m.remove(); document.removeEventListener('keydown', k); };
+  const k = e => { if(e.key === 'Escape') close(); };
+  document.addEventListener('keydown', k);
+  m.querySelector('[data-x]').onclick = close;
+  m.querySelector('a').addEventListener('click', () => setTimeout(close, 300));
+  m.onclick = e => { if(e.target === m) close(); };
+}
 function viewAsk(v){
-  const k = /^https?:\/\//i.test(S.config.kakaoUrl || '') ? S.config.kakaoUrl : 'https://open.kakao.com/o/ga2JMo0i';
+  const k = kakaoUrl();
   v.innerHTML = `<div class="view"><section class="card"><div class="kick">Open Chat</div><h2>단체카톡방 입장</h2>
     <ul class="bl sub" style="margin:4px 0 16px"><li>교육 일정 중 공지·변경 사항 안내용 단체 카톡방 운영</li><li><b style="color:var(--ink)">28기 전원 입장 필수</b> (일정·준비물·사전제출 문의도 이곳으로)</li></ul>
     <div class="talk"><div class="bubble">💬</div><div>
