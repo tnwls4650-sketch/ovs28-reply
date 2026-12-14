@@ -81,11 +81,11 @@ test('관리자: PIN 틀리면 거부, 맞으면 전원·배치·좌표', () => 
   assert.deepStrictEqual(L.coords['경기 구리시 사노동'], { lat: 37.63, lng: 127.14 });
   assert.strictEqual(L.rows.find(r => r.name === '김철수').submittedAt, '');
 });
-test('명단 다시 저장해도 기존 회신·배치는 남고, 빠진 사람은 목록에서 빠짐', () => {
+test('명단 다시 저장해도 기존 회신·배치는 남고, 새로 저장(replace)하면 빠진 사람은 목록에서 빠짐', () => {
   const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
   g.post({ action: 'submit', token: t, attend: 'N', reason: 'x', absence: { name: 's.pdf', mime: 'x', b64: 'aGk=' } });
-  g.post({ action: 'saveRoster', pin: '13572468', rows: [{ name: '홍길동', pin4: '0567' }] });
+  g.post({ action: 'saveRoster', pin: '13572468', rows: [{ name: '홍길동', pin4: '0567' }], mode: 'replace' });
   const L = g.post({ action: 'list', pin: '13572468' });
   assert.deepStrictEqual(L.rows.map(r => [r.name, r.attend]), [['홍길동', 'N']]);
   assert.strictEqual(g.post({ action: 'saveRoster', pin: '13572468', rows: [{ name: 'a', pin4: '1' }, { name: 'a', pin4: '2222' }] }).error, 'roster');
@@ -173,4 +173,16 @@ test('명단 소속 저장·조회, 목록에 없는 소속은 거부', () => {
   assert.deepStrictEqual(r.rows.map(x => [x.name, x.dept]), [['홍길동', 'R&D'], ['김철수', '']]);
   assert.strictEqual(g.post({ action: 'saveRoster', pin: '13572468', rows: [{ name: 'a', pin4: '1111', dept: '영업' }] }).error, 'roster');
   assert.ok(g.post({ action: 'login', name: '홍길동', pin: '0567' }).token);
+});
+test('명단 추가 입력: 새 이름은 추가, 같은 이름은 번호·소속 수정, 나머지는 유지', () => {
+  const g = ready();   // 홍길동 0567, 김철수 9876
+  const t = g.post({ action: 'login', name: '김철수', pin: '9876' }).token;
+  g.post({ action: 'submit', token: t, attend: 'N', reason: 'x', absence: { name: 's.pdf', mime: 'x', b64: 'aGk=' } });
+  const r = g.post({ action: 'saveRoster', pin: '13572468', rows: [{ name: '이영희', pin4: '1209', dept: 'ENG' }, { name: '홍길동', pin4: '1111', dept: 'R&D' }] });
+  assert.ok(r.ok);
+  assert.deepStrictEqual(r.rows.map(x => [x.name, x.dept]), [['홍길동', 'R&D'], ['김철수', ''], ['이영희', 'ENG']]);
+  assert.strictEqual(r.rows.find(x => x.name === '김철수').attend, 'N');
+  assert.ok(g.post({ action: 'login', name: '홍길동', pin: '1111' }).token);
+  assert.strictEqual(g.post({ action: 'login', name: '홍길동', pin: '0567' }).ok, false);
+  assert.ok(g.post({ action: 'login', name: '이영희', pin: '1209' }).token);
 });

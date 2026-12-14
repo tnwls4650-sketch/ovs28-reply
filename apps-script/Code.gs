@@ -69,7 +69,7 @@ function route_(b){
   cache.remove('adminfail');
   switch(b.action){
     case 'adminLogin':   return { ok: true, config: config_() };
-    case 'saveRoster':   return saveRoster_(b.rows);
+    case 'saveRoster':   return saveRoster_(b.rows, b.mode);
     case 'list':         return list_();
     case 'setConfig':
       CONFIG_KEYS.forEach(k => { if(b[k] !== undefined) setSetting_(k, String(b[k] || '').slice(0, k === 'deadline' ? 10 : 300)); });
@@ -195,15 +195,22 @@ function view_(name, x){
 }
 
 /* ---------- 관리자 ---------- */
-function saveRoster_(rows){
+// 기본: 추가·수정(같은 이름은 번호·소속을 새 값으로, 없는 이름은 뒤에 추가, 나머지는 그대로). mode 'replace'면 명단 전체를 바꿈.
+function saveRoster_(rows, mode){
   const list = (Array.isArray(rows) ? rows : []).slice(0, 100)
     .map(p => ({ name: String(p.name || '').trim(), pin4: String(p.pin4 || '').replace(/\D/g, ''), dept: String(p.dept || '').trim() }));
   const names = list.map(p => p.name);
   if(list.some(p => !p.name || p.pin4.length !== 4 || (p.dept && DEPTS.indexOf(p.dept) < 0)) || new Set(names).size !== names.length) return { ok: false, error: 'roster' };
+  let all = list;
+  if(mode !== 'replace'){
+    all = roster_();
+    list.forEach(p => { const k = all.findIndex(x => x.name === p.name); if(k >= 0) all[k] = p; else all.push(p); });
+    if(all.length > 300) return { ok: false, error: 'roster' };
+  }
   const sh = sheet_('명단'), last = sh.getLastRow();
   if(last > 1) sh.getRange(2, 1, last - 1, 3).clearContent();
-  sh.getRange(2, 2, Math.max(list.length, 1), 1).setNumberFormat('@');      // 0으로 시작하는 번호 보존
-  if(list.length) sh.getRange(2, 1, list.length, 3).setValues(list.map(p => [safe_(p.name), p.pin4, p.dept]));
+  sh.getRange(2, 2, Math.max(all.length, 1), 1).setNumberFormat('@');      // 0으로 시작하는 번호 보존
+  if(all.length) sh.getRange(2, 1, all.length, 3).setValues(all.map(p => [safe_(p.name), p.pin4, p.dept]));
   return list_();
 }
 
