@@ -695,10 +695,10 @@ function viewReply(v){
           <div class="step"><b><i>🪪</i>첫날 출입</b><p>12/21(월) 첫날 <b style="color:var(--ink)">모바일사원증으로 출입</b></p></div>
         </div>
         <div class="subbox">
-          <ul class="bl help" style="margin:0"><li>양식 내려받아 작성 후 파일 첨부 (워드·PDF·사진 가능)</li><li>사유 신규 · 사원번호·부서 미기재 · 직급 R&amp;D 주임연구원 / 그 외 사원A · 직책 담당</li></ul>
+          <ul class="bl help" style="margin:0"><li>양식 내려받아 작성 후 파일 첨부 (워드·PDF·사진 가능)</li></ul>
           <a class="dl" href="${IDCARD_URL}" download="모바일사원증_발급신청서.docx">📄 모바일사원증 신청서 양식 내려받기 (워드)</a>
           ${drop('idform', D.idform, me.idformName)}
-          <ul class="bl help" style="margin:4px 0 0"><li><b>사원증 사진은 jpg 파일만</b> 가능 · 파일 이름은 <b>26신입사원_${esc(me.name)}.jpg</b>로 자동 저장</li></ul>
+          <ul class="bl help" style="margin:4px 0 0"><li><b>사원증 사진은 jpg 파일만</b> 가능</li></ul>
           ${drop('photo', D.photo, me.photoName, '.jpg,.jpeg,image/jpeg')}
         </div></div>`,
     done: () => {
