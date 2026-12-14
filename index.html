@@ -285,6 +285,13 @@ button.place{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100
 .subtabs{display:flex;gap:6px;flex-wrap:wrap}
 .subtabs button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-weight:700;color:var(--muted)}
 .subtabs button.on{border-color:var(--gold);background:var(--gold-soft);color:var(--ink)}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.seg button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font:700 14.5px var(--title, inherit);color:var(--ink);cursor:pointer}
+.seg button small{font-weight:600;color:var(--muted);margin-left:6px}
+.seg button.on{background:var(--gold-soft);border-color:#f1dcae;color:var(--amber)}
+.seg button.on small{color:var(--amber)}
+.dept{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;background:var(--line2);color:var(--ink);white-space:nowrap}
+.dept.none{color:var(--muted);font-weight:600}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-bottom:12px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
 .prev{font-size:13px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;max-height:240px;overflow:auto}
@@ -351,7 +358,7 @@ const ERR = {
   need_absence: '불참사유서 파일을 올려 주세요.', need_lodge: '숙소 지원이 필요한지 골라 주세요.', need_lodge_days: '숙소가 필요한 날짜를 하나 이상 골라 주세요.',
   need_home: '거주지를 검색해서 골라 주세요.', need_file: '자기소개 파일을 올려 주세요.',
   too_big: '파일이 너무 커서 서버가 받을 수 없어요(35MB 초과). 용량을 줄이거나 문의로 알려 주세요.', empty_file: '빈 파일이에요. 다시 골라 주세요.',
-  pin: '관리자 비밀번호가 맞지 않아요.', roster: '명단에 빈 칸·중복 이름·4자리가 아닌 번호가 있어요.',
+  pin: '관리자 비밀번호가 맞지 않아요.', roster: '명단에 빈 칸·중복 이름·4자리가 아닌 번호·잘못된 소속(R&D·일반관리·ENG만)이 있어요.',
   network: '연결이 불안정해요. 잠시 후 다시 시도해 주세요.',
   busy: '지금 접속이 몰려 있어요. 잠시 후 다시 눌러 주세요.',
   admin_locked: '관리자 번호를 여러 번 틀려서 30분 동안 잠겼어요.'
@@ -402,11 +409,11 @@ function fakeApi(action, b){
     }
   }
   if(String(b.pin) !== '0000') return { ok: false, error: 'pin' };
-  const list = () => ({ ok: true, rows: d.roster.map(p => Object.assign({ placement: '', fileUrl: '', absenceUrl: '' }, me(p.name))), coords: d.coords, config: d.config, sheetUrl: '' });
+  const list = () => ({ ok: true, rows: d.roster.map(p => Object.assign({ placement: '', fileUrl: '', absenceUrl: '' }, me(p.name), { dept: p.dept || '' })), coords: d.coords, config: d.config, sheetUrl: '' });
   switch(action){
     case 'adminLogin': return done({ ok: true, config: d.config });
     case 'list': return done(list());
-    case 'saveRoster': d.roster = b.rows.map(r => ({ name: r.name, pin4: r.pin4 })); return done(list());
+    case 'saveRoster': d.roster = b.rows.map(r => ({ name: r.name, pin4: r.pin4, dept: r.dept || '' })); return done(list());
     case 'setConfig': ['deadline','kakaoUrl','campusName','campusAddr','hqAddr','notice'].forEach(k => { if(b[k] !== undefined) d.config[k] = String(b[k]); }); return done({ ok: true, config: d.config });
     case 'setPlacement': d.replies[b.name] = Object.assign(d.replies[b.name] || {}, { placement: b.placement }); return done({ ok: true });
     case 'saveCoord': d.coords[b.key] = { lat: b.lat, lng: b.lng }; return done({ ok: true });
@@ -710,7 +717,10 @@ function viewAsk(v){
 }
 
 /* ═════════════ 관리자 ═════════════ */
-const A = { pin: sessionStorage.getItem('ovs28-admin'), data: null, tab: 'status', geo: '' };
+const A = { pin: sessionStorage.getItem('ovs28-admin'), data: null, tab: 'status', geo: '', dept: '' };
+const deptTag = d => d ? `<span class="dept">${esc(d)}</span>` : '<span class="dept none">미지정</span>';
+// 소속 순서(R&D → 일반관리 → ENG → 미지정)로 정렬, 같은 소속 안은 명단 순서 유지
+const deptSort = rows => rows.map((r, k) => [r, k]).sort((a, b) => { const o = d => d ? core.DEPTS.indexOf(d) : 9; return o(a[0].dept) - o(b[0].dept) || a[1] - b[1]; }).map(x => x[0]);
 function adminLogin(msg){
   app.innerHTML = `<div class="admin">${band()}<div class="login" style="min-height:auto"><div class="box" style="margin-top:40px"><form class="card" id="af">
     <h2 class="h" style="margin:0 0 16px;font-size:20px">관리자 번호</h2>
@@ -772,15 +782,22 @@ function linkOf(name, url){ return name ? `<a href="${esc(url)}" target="_blank"
 function fileLink(r){ return linkOf(r.fileName, r.fileUrl); }
 function absLink(r){ return linkOf(r.absenceName, r.absenceUrl); }
 function adminStatus(v){
-  const rows = A.data.rows;
+  const all = deptSort(A.data.rows);
+  const groups = [['', '전체']].concat(core.DEPTS.map(d => [d, d]));
+  if(all.some(r => !r.dept)) groups.push(['-', '미지정']);
+  if(!groups.some(g => g[0] === A.dept)) A.dept = '';
+  const inG = (r, g) => g === '' || (g === '-' ? !r.dept : r.dept === g);
+  const rows = all.filter(r => inG(r, A.dept));
+  const segHtml = `<div class="seg" role="tablist" aria-label="소속">${groups.map(([g, label]) => { const m = all.filter(r => inG(r, g)); return `<button type="button" data-dept="${esc(g)}" class="${g === A.dept ? 'on' : ''}">${esc(label)}<small>제출 ${m.filter(r => r.attend).length}/${m.length}</small></button>`; }).join('')}</div>`;
   v.innerHTML = `<section class="card"><div class="tools"><div><h2 class="h" style="margin:0;font-size:19px">제출 현황 · 영업소 배치</h2><div style="font-size:12.5px;color:var(--muted)">가까운 곳은 거주 동 중심에서 영업소까지 <b>직선거리</b>예요. 배치는 고르는 즉시 저장돼요.${A.geo ? ' · ' + esc(A.geo) : ''}</div></div>
     <div style="display:flex;gap:8px"><button class="btn" id="rf">새로고침</button><button class="btn gold" id="csv">엑셀(CSV) 받기</button></div></div>
-    <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>이름</th><th>참석</th><th>거주지</th><th>숙소</th><th>자기소개</th><th>불참사유서</th><th>가까운 1팀 영업소</th><th>가까운 2팀 거점</th><th>배치</th><th>제출</th></tr></thead><tbody>
-    ${rows.map((r, i) => `<tr><td><b>${esc(r.name)}</b></td><td>${attendPill(r)}${r.reason ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;max-width:160px">${esc(r.reason)}</div>` : ''}</td>
+    ${segHtml}
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>이름</th><th>소속</th><th>참석</th><th>거주지</th><th>숙소</th><th>자기소개</th><th>불참사유서</th><th>가까운 1팀 영업소</th><th>가까운 2팀 거점</th><th>배치</th><th>제출</th></tr></thead><tbody>
+    ${rows.map((r, i) => `<tr><td><b>${esc(r.name)}</b></td><td>${deptTag(r.dept)}</td><td>${attendPill(r)}${r.reason ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;max-width:160px">${esc(r.reason)}</div>` : ''}</td>
       <td>${esc(homeText(r.home)) || '–'}</td><td style="font-size:12.5px">${esc(lodgeText(r)) || '–'}</td><td>${fileLink(r)}</td><td>${absLink(r)}</td><td>${nearHtml(r.home, 'team1')}</td><td>${nearHtml(r.home, 'team2')}</td>
       <td><select data-pl="${i}" aria-label="${esc(r.name)} 배치">${placeOptions(r.placement)}</select></td><td style="font-size:12px;color:var(--muted);white-space:nowrap">${esc(r.submittedAt) || '–'}</td></tr>`).join('')}
     </tbody></table></div>
-    <div class="mcards">${rows.map((r, i) => `<div class="mcard"><div class="top"><b>${esc(r.name)}</b>${attendPill(r)}</div>
+    <div class="mcards">${rows.map((r, i) => `<div class="mcard"><div class="top"><b>${esc(r.name)}</b> ${deptTag(r.dept)}${attendPill(r)}</div>
       ${r.reason ? `<div style="color:var(--muted)">사유: ${esc(r.reason)}</div>` : ''}
       <div>📍 ${esc(homeText(r.home)) || '–'}</div>${r.lodge ? `<div>🛏️ 숙소 ${esc(lodgeText(r))}</div>` : ''}<div>📎 ${fileLink(r)}</div>${r.absenceName ? `<div>📝 ${absLink(r)}</div>` : ''}
       ${r.home ? `<div class="grid2" style="gap:8px"><div><small style="color:var(--muted);font-weight:700">1팀</small>${nearHtml(r.home, 'team1')}</div><div><small style="color:var(--muted);font-weight:700">2팀</small>${nearHtml(r.home, 'team2')}</div></div>` : ''}
@@ -788,6 +805,7 @@ function adminStatus(v){
   </section>`;
   $('#rf').onclick = adminLoad;
   $('#csv').onclick = csv;
+  v.querySelectorAll('[data-dept]').forEach(b => b.onclick = () => { A.dept = b.dataset.dept; adminStatus(v); });
   v.querySelectorAll('[data-pl]').forEach(s => s.onchange = async () => {
     const r = rows[+s.dataset.pl], val = s.value;
     const res = await api('setPlacement', { pin: A.pin, name: r.name, placement: val });
@@ -796,9 +814,9 @@ function adminStatus(v){
   });
 }
 function csv(){
-  const head = ['이름','참석','불참 일정·사유','불참사유서','사유서 링크','시도','시군구','동','숙소','숙소 날짜','자기소개 파일','파일 링크','1팀 가까운 순','2팀 가까운 순','배치','제출 시각'];
+  const head = ['이름','소속','참석','불참 일정·사유','불참사유서','사유서 링크','시도','시군구','동','숙소','숙소 날짜','자기소개 파일','파일 링크','1팀 가까운 순','2팀 가까운 순','배치','제출 시각'];
   const fmtN = n => n ? n.map(x => `${x.name}(${x.km}km)`).join(' / ') : '';
-  const lines = [head].concat(A.data.rows.map(r => [r.name, ATT[r.attend] || '미제출', r.reason, r.absenceName, r.absenceUrl, r.home && r.home.sido, r.home && r.home.sigungu, r.home && r.home.dong, r.lodge === 'Y' ? '희망' : r.lodge === 'N' ? '필요 없음' : '', (r.lodgeDays || []).join(', '), r.fileName, r.fileUrl, fmtN(near(r.home, 'team1')), fmtN(near(r.home, 'team2')), r.placement, r.submittedAt]));
+  const lines = [head].concat(deptSort(A.data.rows).map(r => [r.name, r.dept || '미지정', ATT[r.attend] || '미제출', r.reason, r.absenceName, r.absenceUrl, r.home && r.home.sido, r.home && r.home.sigungu, r.home && r.home.dong, r.lodge === 'Y' ? '희망' : r.lodge === 'N' ? '필요 없음' : '', (r.lodgeDays || []).join(', '), r.fileName, r.fileUrl, fmtN(near(r.home, 'team1')), fmtN(near(r.home, 'team2')), r.placement, r.submittedAt]));
   const text = '﻿' + lines.map(l => l.map(core.csvCell).join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
@@ -828,17 +846,18 @@ async function geocode(q){
   }catch(e){ return null; }
 }
 function adminRoster(v){
-  const cur = A.data.rows.map(r => r.name);
-  v.innerHTML = `<section class="card"><h2>대상자 명단</h2><p class="sub"><b>이름</b>과 <b>휴대폰 번호 뒤 4자리</b>를 한 줄에 한 명씩 넣으세요(엑셀 두 칸 복사·붙여넣기 가능). 대상자는 이 4자리로 로그인해요. 저장하면 명단 전체가 바뀌고, 이미 받은 회신은 그대로 남아요.</p>
-    <div class="grid2"><div class="fg"><textarea id="rt" style="min-height:240px" placeholder="홍길동\t5678\n김철수\t0432"></textarea></div>
+  const cur = deptSort(A.data.rows);
+  const curText = cur.length ? core.DEPTS.concat(['']).map(d => { const m = cur.filter(r => (r.dept || '') === d); return m.length ? `<b>${esc(d || '미지정')}</b> ${m.length}명: ${m.map(r => esc(r.name)).join(', ')}` : ''; }).filter(Boolean).join('<br>') : '없음';
+  v.innerHTML = `<section class="card"><h2>대상자 명단</h2><p class="sub"><b>이름</b> · <b>휴대폰 번호 뒤 4자리</b> · <b>소속(R&amp;D / 일반관리 / ENG)</b>을 한 줄에 한 명씩 넣으세요(엑셀 세 칸 복사·붙여넣기 가능). 대상자는 이 4자리로 로그인해요. 저장하면 명단 전체가 바뀌고, 이미 받은 회신은 그대로 남아요.</p>
+    <div class="grid2"><div class="fg"><textarea id="rt" style="min-height:240px" placeholder="홍길동\t5678\tR&amp;D\n김철수\t0432\t일반관리\n이영희\t1209\tENG"></textarea></div>
       <div><div class="fg"><span class="lab">미리보기</span><div class="prev" id="rp"><span style="color:var(--muted)">붙여 넣으면 여기에 보여요.</span></div></div>
       <div class="err" id="rerr" style="margin-top:8px"></div>
       <button class="btn gold" id="rs" style="margin-top:10px" disabled>명단 저장</button></div></div>
-    <p style="font-size:13px;color:var(--muted);margin:16px 0 0">지금 명단 ${cur.length}명: ${cur.map(esc).join(', ') || '없음'}</p></section>`;
+    <p style="font-size:13px;color:var(--muted);margin:16px 0 0">지금 명단 ${cur.length}명<br>${curText}</p></section>`;
   let parsed = { rows: [], errors: [] };
   $('#rt').oninput = () => {
     parsed = core.parseRoster($('#rt').value);
-    $('#rp').innerHTML = parsed.rows.length ? parsed.rows.map(r => `<div><b>${esc(r.name)}</b><span>•• ${esc(r.pin4)}</span></div>`).join('') : '<span style="color:var(--muted)">읽은 사람이 없어요.</span>';
+    $('#rp').innerHTML = parsed.rows.length ? parsed.rows.map(r => `<div><b>${esc(r.name)}</b> ${deptTag(r.dept)}<span>•• ${esc(r.pin4)}</span></div>`).join('') : '<span style="color:var(--muted)">읽은 사람이 없어요.</span>';
     $('#rerr').innerHTML = parsed.errors.map(esc).join('<br>');
     $('#rs').disabled = !parsed.rows.length || parsed.errors.length > 0;
     $('#rs').textContent = `명단 저장 (${parsed.rows.length}명)`;

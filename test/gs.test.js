@@ -166,3 +166,11 @@ test('숙소: 참석이면 필수, 희망이면 날짜 하나 이상(허용된 �
   const r2 = g.post({ action: 'submit', token: t, attend: 'Y', home: HOME, lodge: 'N' });
   assert.ok(r2.ok); assert.deepStrictEqual(r2.me.lodgeDays, []);
 });
+test('명단 소속 저장·조회, 목록에 없는 소속은 거부', () => {
+  const g = load();
+  const r = g.post({ action: 'saveRoster', pin: '13572468', rows: [{ name: '홍길동', pin4: '0567', dept: 'R&D' }, { name: '김철수', pin4: '9876', dept: '' }] });
+  assert.ok(r.ok);
+  assert.deepStrictEqual(r.rows.map(x => [x.name, x.dept]), [['홍길동', 'R&D'], ['김철수', '']]);
+  assert.strictEqual(g.post({ action: 'saveRoster', pin: '13572468', rows: [{ name: 'a', pin4: '1111', dept: '영업' }] }).error, 'roster');
+  assert.ok(g.post({ action: 'login', name: '홍길동', pin: '0567' }).token);
+});

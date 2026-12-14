@@ -8,18 +8,19 @@
   관리자 PIN·시트 ID·폴더 ID는 '프로젝트 설정 → 스크립트 속성'(ADMIN_PIN, SHEET_ID, FOLDER_ID)에만 둡니다.
   이 파일은 공개 저장소에 사본이 올라가므로 여기에 개인정보·PIN을 쓰지 않습니다.
 
-  탭: 설정[항목,값] / 명단[이름,뒤4자리] / 회신[이름,참석,사유,시도,시군구,동,파일ID,파일URL,파일명,제출시각,배치,사유서ID,사유서URL,사유서명,숙소,숙소일자] / 좌표[키,lat,lng]
+  탭: 설정[항목,값] / 명단[이름,뒤4자리,소속] / 회신[이름,참석,사유,시도,시군구,동,파일ID,파일URL,파일명,제출시각,배치,사유서ID,사유서URL,사유서명,숙소,숙소일자] / 좌표[키,lat,lng]
   참석: Y 참석 / P 부분 불참 / N 전체 불참. 부분·전체 불참은 불참사유서 파일 필수.
 */
 
 const TABS = {
   '설정': ['항목', '값'],
-  '명단': ['이름', '뒤4자리'],
+  '명단': ['이름', '뒤4자리', '소속'],
   '회신': ['이름', '참석', '사유', '시도', '시군구', '동', '파일ID', '파일URL', '파일명', '제출시각', '배치', '사유서ID', '사유서URL', '사유서명', '숙소', '숙소일자'],
   '좌표': ['키', 'lat', 'lng']
 };
 const C = { name: 0, attend: 1, reason: 2, sido: 3, sigungu: 4, dong: 5, fileId: 6, fileUrl: 7, fileName: 8, at: 9, placement: 10, absId: 11, absUrl: 12, absName: 13, lodge: 14, lodgeDays: 15 };
 const ATTEND = ['Y', 'P', 'N'];
+const DEPTS = ['R&D', '일반관리', 'ENG'];               // 소속 (빈칸 = 미지정)
 const LODGE_DAYS = ['12/20', '12/23', '12/27', '12/28'];   // 숙소 지원 가능한 밤
 const UPLOADS = { file: '28기_자기소개_', absence: '28기_불참사유서_' };
 // 대상자에게 보여 주는 설정: 회신 마감일, 단체 카톡방, 연수원 이름·주소, 본사 주소, 모임 안내
@@ -196,13 +197,13 @@ function view_(name, x){
 /* ---------- 관리자 ---------- */
 function saveRoster_(rows){
   const list = (Array.isArray(rows) ? rows : []).slice(0, 100)
-    .map(p => ({ name: String(p.name || '').trim(), pin4: String(p.pin4 || '').replace(/\D/g, '') }));
+    .map(p => ({ name: String(p.name || '').trim(), pin4: String(p.pin4 || '').replace(/\D/g, ''), dept: String(p.dept || '').trim() }));
   const names = list.map(p => p.name);
-  if(list.some(p => !p.name || p.pin4.length !== 4) || new Set(names).size !== names.length) return { ok: false, error: 'roster' };
+  if(list.some(p => !p.name || p.pin4.length !== 4 || (p.dept && DEPTS.indexOf(p.dept) < 0)) || new Set(names).size !== names.length) return { ok: false, error: 'roster' };
   const sh = sheet_('명단'), last = sh.getLastRow();
-  if(last > 1) sh.getRange(2, 1, last - 1, 2).clearContent();
+  if(last > 1) sh.getRange(2, 1, last - 1, 3).clearContent();
   sh.getRange(2, 2, Math.max(list.length, 1), 1).setNumberFormat('@');      // 0으로 시작하는 번호 보존
-  if(list.length) sh.getRange(2, 1, list.length, 2).setValues(list.map(p => [safe_(p.name), p.pin4]));
+  if(list.length) sh.getRange(2, 1, list.length, 3).setValues(list.map(p => [safe_(p.name), p.pin4, p.dept]));
   return list_();
 }
 
@@ -210,7 +211,7 @@ function list_(){
   const replies = sheet_('회신').getDataRange().getValues();
   const rows = roster_().map(p => {
     const x = replies.find((row, i) => i > 0 && row[C.name] === p.name) || [];
-    return Object.assign(view_(p.name, x), { fileUrl: x[C.fileUrl] || '', absenceUrl: x[C.absUrl] || '', placement: x[C.placement] || '' });
+    return Object.assign(view_(p.name, x), { dept: p.dept, fileUrl: x[C.fileUrl] || '', absenceUrl: x[C.absUrl] || '', placement: x[C.placement] || '' });
   });
   const coords = {};
   sheet_('좌표').getDataRange().getValues().forEach((x, i) => { if(i > 0 && x[0]) coords[x[0]] = { lat: Number(x[1]), lng: Number(x[2]) }; });
@@ -221,7 +222,7 @@ function list_(){
 function roster_(){
   return sheet_('명단').getDataRange().getValues().slice(1)
     .filter(x => String(x[0]).trim())
-    .map(x => ({ name: String(x[0]).trim(), pin4: ('0000' + String(x[1]).replace(/\D/g, '')).slice(-4) }));
+    .map(x => ({ name: String(x[0]).trim(), pin4: ('0000' + String(x[1]).replace(/\D/g, '')).slice(-4), dept: DEPTS.indexOf(String(x[2] || '').trim()) >= 0 ? String(x[2]).trim() : '' }));
 }
 function replyRow_(name, mustExist){
   const rows = sheet_('회신').getDataRange().getValues();

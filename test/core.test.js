@@ -19,7 +19,7 @@ test('1팀 후보는 경인·동부 6곳만', () => {
 });
 test('parseRoster: 탭·쉼표·전체번호, 앞자리 0 유지', () => {
   const {rows, errors} = core.parseRoster('홍길동\t010-1234-0567\n 김철수 , 9876');
-  assert.deepStrictEqual(rows, [{name:'홍길동',pin4:'0567'},{name:'김철수',pin4:'9876'}]);
+  assert.deepStrictEqual(rows, [{name:'홍길동',pin4:'0567',dept:''},{name:'김철수',pin4:'9876',dept:''}]);
   assert.deepStrictEqual(errors, []);
 });
 test('parseRoster: 중복 이름·4자리 미만은 오류', () => {
@@ -34,7 +34,7 @@ test('dongLabel: 다음 우편번호 결과에서 동까지만', () => {
 });
 test('parseRoster: 엑셀 머리글 줄(이름/성명 + 아무 글자)은 건너뜀', () => {
   const { rows, errors } = core.parseRoster('이름\t휴대폰\n성명, 연락처\n홍길동\t010-1234-0567');
-  assert.deepStrictEqual(rows, [{ name: '홍길동', pin4: '0567' }]);
+  assert.deepStrictEqual(rows, [{ name: '홍길동', pin4: '0567', dept: '' }]);
   assert.deepStrictEqual(errors, []);
 });
 
@@ -44,4 +44,9 @@ test('csvCell: 수식으로 시작하면 앞에 따옴표, 큰따옴표는 두 �
   assert.strictEqual(core.csvCell('-1'), '"' + q + '-1"');
   assert.strictEqual(core.csvCell('홍길동'), '"홍길동"');
   assert.strictEqual(core.csvCell(null), '""');
+});
+test('parseRoster: 소속(R&D·일반관리·ENG) 읽기, 표기 달라도 통일, 순서 무관', () => {
+  const { rows, errors } = core.parseRoster('이름\t번호\t소속\n홍길동\t5678\tR&D\n김철수\t0432\t일반관리\n이영희\tENG\t1209\n박민수, 3456, rnd\n최지우 7777 엔지니어링\n정하나\t1111');
+  assert.deepStrictEqual(errors, []);
+  assert.deepStrictEqual(rows.map(r => [r.name, r.pin4, r.dept]), [['홍길동','5678','R&D'],['김철수','0432','일반관리'],['이영희','1209','ENG'],['박민수','3456','R&D'],['최지우','7777','ENG'],['정하나','1111','']]);
 });
