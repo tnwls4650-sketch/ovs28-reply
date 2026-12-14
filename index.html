@@ -421,7 +421,6 @@ function fakeApi(action, b){
       const prev = me(n);
       if(['Y','P','N'].indexOf(b.attend) < 0) return { ok: false, error: 'need_attend' };
       const absent = b.attend !== 'Y', comes = b.attend !== 'N';
-      if(absent && !String(b.reason || '').trim()) return { ok: false, error: 'need_reason' };
       if(absent && !b.absence && !prev.absenceName) return { ok: false, error: 'need_absence' };
       if(comes && !(b.home && b.home.dong)) return { ok: false, error: 'need_home' };
       if(comes && !b.file && !prev.fileName) return { ok: false, error: 'need_file' };
@@ -652,7 +651,7 @@ function viewReply(v){
           ${cur ? `<b>📄 ${esc(cur.name)}</b><br><span>${sizeText(cur)} · 다시 누르면 변경</span>` : `<b>${nowName ? '파일 변경' : '파일 선택'}</b><br><span>클릭 또는 끌어다 놓기</span>`}
         </label>`;
   const ok = {
-    attend: !!D.attend && (!absent || !!(D.reason.trim() && (D.absence || me.absenceName))),
+    attend: !!D.attend && (!absent || !!(D.absence || me.absenceName)),
     home: !!D.home, lodge: D.lodge === 'N' || (D.lodge === 'Y' && D.lodgeDays.length > 0),
     file: !!(D.file || me.fileName), idcard: !!((D.idform || me.idformName) && (D.photo || me.photoName))
   };
@@ -667,9 +666,8 @@ function viewReply(v){
     attend: () => `<div class="fg">${lab('교육 참석 여부')}
         <div class="choice three" role="radiogroup">${opt('Y', '참석')}${opt('P', '부분 불참', '일부 일정만 참석')}${opt('N', '전체 불참', '교육 전체 불참')}</div>
         ${absent ? `<div class="subbox">
-          <ul class="bl help" style="margin:0"><li>전체·부분 불참 시 <b>불참사유서 제출 필수</b></li><li>양식 작성 후 파일 첨부 (PDF·워드·사진 가능)</li></ul>
+          <ul class="bl help" style="margin:0"><li>전체·부분 불참 시 <b>불참사유서 제출 필수</b></li><li>불참 일정·사유는 불참사유서에 작성 후 파일 첨부 (PDF·워드·사진 가능)</li></ul>
           <a class="dl" href="${FORM_URL}" download>📄 불참사유서 양식 내려받기 (워드)</a>
-          <textarea id="reason" placeholder="불참 일정·사유 (예: 12/24 병원 진료)" ${dis}>${esc(D.reason)}</textarea>
           ${drop('absence', D.absence, me.absenceName)}
         </div>` : ''}</div>`,
     home: () => `<div class="fg">${lab('거주지')}
@@ -706,7 +704,7 @@ function viewReply(v){
     done: () => {
       const fileTxt = (f, nm) => f ? esc(f.name) + ' <small style="color:var(--muted)">(새 파일)</small>' : nm ? esc(nm) : '';
       const rowsHtml = steps.filter(x => x[0] !== 'done').map((x, i) => {
-        const val = { attend: D.attend ? (ATT[D.attend] + (absent && D.reason.trim() ? ' · ' + esc(D.reason.trim()) : '')) : '',
+        const val = { attend: D.attend ? (ATT[D.attend] + (absent ? ((D.absence || me.absenceName) ? ' · 불참사유서 첨부' : ' · 불참사유서 없음') : '')) : '',
           home: D.home ? esc(homeText(D.home)) : '', lodge: D.lodge === 'Y' ? '필요 · ' + esc(D.lodgeDays.join(', ')) : D.lodge === 'N' ? '불필요' : '',
           file: fileTxt(D.file, me.fileName), idcard: ok.idcard ? '신청서 · 사진 첨부' : (D.idform || me.idformName) ? '사진(jpg) 없음' : (D.photo || me.photoName) ? '신청서 없음' : '' }[x[0]];
         return `<dt>${i + 1}. ${x[1]}</dt><dd>${ok[x[0]] ? '✅ ' + val : '<b style="color:var(--warn)">⚠ 미작성</b>' + (val ? ' · ' + val : '')}</dd><button type="button" class="go" data-goto="${i}">수정</button>`;
@@ -734,7 +732,7 @@ function viewReply(v){
         ${cur !== 'done' ? `<button type="button" class="btn gold" data-move="1">다음 · ${steps[D.step + 1][1]} →</button>` : ''}
       </div>
     </form></section></div>`;
-  const keep = () => { const r = $('#reason'); if(r) D.reason = r.value; };
+  const keep = () => {};
   const go = i => { keep(); D.step = Math.max(0, Math.min(steps.length - 1, i)); viewReply(v); const c = $('#rcard'); if(c && c.getBoundingClientRect().top < 0) c.scrollIntoView({ behavior: 'smooth' }); };
   v.querySelectorAll('[data-step]').forEach(b => b.onclick = () => go(+b.dataset.step));
   v.querySelectorAll('[data-goto]').forEach(b => b.onclick = () => go(+b.dataset.goto));
@@ -743,7 +741,6 @@ function viewReply(v){
   v.querySelectorAll('[data-att]').forEach(b => b.onclick = () => { keep(); D.attend = b.dataset.att; viewReply(v); });
   v.querySelectorAll('[data-lodge]').forEach(b => b.onclick = () => { keep(); D.lodge = b.dataset.lodge; viewReply(v); });
   v.querySelectorAll('[data-ld]').forEach(c => c.onchange = () => { keep(); const k = c.dataset.ld; D.lodgeDays = D.lodgeDays.filter(x => x !== k); if(c.checked) D.lodgeDays.push(k); viewReply(v); });
-  const rs = $('#reason'); if(rs) rs.oninput = () => { D.reason = rs.value; };
   const hs = $('#hs'); if(hs) hs.onclick = () => { keep(); openPostcode(h => { D.home = h; viewReply(v); }); };
   v.querySelectorAll('[data-drop]').forEach(drop => {
     const key = drop.dataset.drop, fi = drop.querySelector('input');
@@ -761,7 +758,6 @@ function viewReply(v){
     const err = $('#re'), btn = $('#rb');
     err.textContent = '';
     const need = !D.attend ? 'need_attend'
-      : absent && !D.reason.trim() ? 'need_reason'
       : absent && !D.absence && !me.absenceName ? 'need_absence'
       : comes && !D.home ? 'need_home'
       : comes && !D.lodge ? 'need_lodge'

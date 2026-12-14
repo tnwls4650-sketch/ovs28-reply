@@ -47,7 +47,7 @@ test('필수값: 참석이면 거주지·파일, 불참이면 사유', () => {
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
   assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: 'Y', home: HOME }).error, 'need_file');
   assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: 'Y', file: { name: 'a.pdf', mime: 'x', b64: 'aGk=' } }).error, 'need_home');
-  assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: 'N' }).error, 'need_reason');
+  assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: 'N' }).error, 'need_absence', '사유 칸 없음 → 불참사유서만 확인');
   assert.strictEqual(g.post({ action: 'submit', ...IDF, token: t, attend: '?' }).error, 'need_attend');
 });
 test('35MB 넘는 파일은 거부(서버 한계)', () => {

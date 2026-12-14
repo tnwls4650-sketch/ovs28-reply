@@ -10,7 +10,7 @@
 
   탭: 설정[항목,값] / 명단[이름,뒤4자리,소속] / 회신[이름,참석,사유,시도,시군구,동,파일ID,파일URL,파일명,제출시각,배치,사유서ID,사유서URL,사유서명,숙소,숙소일자] / 좌표[키,lat,lng]
   회신 뒤쪽 칸(모바일사원증): 신청서ID,신청서URL,신청서명,사진ID,사진URL,사진명,사원증제출시각
-  참석: Y 참석 / P 부분 불참 / N 전체 불참. 부분·전체 불참은 불참사유서 파일 필수.
+  참석: Y 참석 / P 부분 불참 / N 전체 불참. 부분·전체 불참은 불참사유서 파일 필수(사유 칸은 없음, 예전 값만 보존).
   사전제출 한 번에: 참석·거주지·숙소·자기소개 + 모바일사원증 신청서·사진(jpg) 모두 필수 (모든 참석 유형).
 */
 
@@ -142,7 +142,6 @@ function submit_(b){
   const home = { sido: String(h.sido || '').slice(0, 20), sigungu: String(h.sigungu || '').slice(0, 30), dong: String(h.dong || '').slice(0, 30) };
   const prev = me_(name);
   const fail = e => { discard_(b); return { ok: false, error: e }; };
-  if(absent && !reason) return fail('need_reason');
   if(absent && !b.absence && !prev.absenceName) return fail('need_absence');
   if(comes && !home.dong) return fail('need_home');
   if(comes && !b.file && !prev.fileName) return fail('need_file');
