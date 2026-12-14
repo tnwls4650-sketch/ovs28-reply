@@ -373,6 +373,11 @@ function safe_(v){ v = String(v == null ? '' : v); return /^[=+\-@]/.test(v) ? "
 function out_(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
 /* 직접 업로드 권한 승인용: 편집기에서 이 함수를 한 번 실행 → 권한 허용 (외부 요청·드라이브) */
+// 관리자 비밀번호를 여러 번 틀려 잠겼을 때: 편집기에서 이 함수를 골라 실행하면 바로 풀림
+function unlockAdmin(){
+  CacheService.getScriptCache().remove('adminfail');
+  Logger.log('관리자 잠금 해제 완료');
+}
 function authorizeUpload(){
   UrlFetchApp.fetch('https://www.googleapis.com/drive/v3/about?fields=user', { headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() } });
   DriveApp.getFolderById(prop_('FOLDER_ID')).getName();
