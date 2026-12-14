@@ -9,22 +9,21 @@
   이 파일은 공개 저장소에 사본이 올라가므로 여기에 개인정보·PIN을 쓰지 않습니다.
 
   탭: 설정[항목,값] / 명단[이름,뒤4자리,소속] / 회신[이름,참석,사유,시도,시군구,동,파일ID,파일URL,파일명,제출시각,배치,사유서ID,사유서URL,사유서명,숙소,숙소일자] / 좌표[키,lat,lng]
-  회신 뒤쪽 칸(모바일사원증): 영문이름,휴대폰,직급,사진ID,사진URL,사진명,사원증신청일
+  회신 뒤쪽 칸(모바일사원증): 신청서ID,신청서URL,신청서명,사진ID,사진URL,사진명,사원증제출시각
   참석: Y 참석 / P 부분 불참 / N 전체 불참. 부분·전체 불참은 불참사유서 파일 필수.
 */
 
 const TABS = {
   '설정': ['항목', '값'],
   '명단': ['이름', '뒤4자리', '소속'],
-  '회신': ['이름', '참석', '사유', '시도', '시군구', '동', '파일ID', '파일URL', '파일명', '제출시각', '배치', '사유서ID', '사유서URL', '사유서명', '숙소', '숙소일자', '영문이름', '휴대폰', '직급', '사진ID', '사진URL', '사진명', '사원증신청일'],
+  '회신': ['이름', '참석', '사유', '시도', '시군구', '동', '파일ID', '파일URL', '파일명', '제출시각', '배치', '사유서ID', '사유서URL', '사유서명', '숙소', '숙소일자', '신청서ID', '신청서URL', '신청서명', '사진ID', '사진URL', '사진명', '사원증제출시각'],
   '좌표': ['키', 'lat', 'lng']
 };
-const C = { name: 0, attend: 1, reason: 2, sido: 3, sigungu: 4, dong: 5, fileId: 6, fileUrl: 7, fileName: 8, at: 9, placement: 10, absId: 11, absUrl: 12, absName: 13, lodge: 14, lodgeDays: 15, eng: 16, phone: 17, rank: 18, photoId: 19, photoUrl: 20, photoName: 21, idAt: 22 };
+const C = { name: 0, attend: 1, reason: 2, sido: 3, sigungu: 4, dong: 5, fileId: 6, fileUrl: 7, fileName: 8, at: 9, placement: 10, absId: 11, absUrl: 12, absName: 13, lodge: 14, lodgeDays: 15, formId: 16, formUrl: 17, formName: 18, photoId: 19, photoUrl: 20, photoName: 21, idAt: 22 };
 const ATTEND = ['Y', 'P', 'N'];
 const DEPTS = ['R&D', '일반관리', 'ENG'];               // 소속 (빈칸 = 미지정)
 const LODGE_DAYS = ['12/20', '12/23', '12/27', '12/28'];   // 숙소 지원 가능한 밤
-const UPLOADS = { file: '28기_자기소개_', absence: '28기_불참사유서_', photo: '26신입사원_' };   // photo = 모바일사원증 사진(jpg)
-const RANKS = ['주임연구원', '사원A'];                    // 직급: R&D는 주임연구원, 그 외 사원A
+const UPLOADS = { file: '28기_자기소개_', absence: '28기_불참사유서_', idform: '28기_사원증신청서_', photo: '26신입사원_' };   // 모바일사원증: 작성한 신청서 + 사진(jpg)
 // 대상자에게 보여 주는 설정: 회신 마감일, 단체 카톡방, 연수원 이름·주소, 본사 주소, 모임 안내
 const CONFIG_KEYS = ['deadline', 'kakaoUrl', 'campusName', 'campusAddr', 'hqAddr', 'notice'];
 const MAX_BYTES = 35 * 1024 * 1024;   // 앱 자체 제한 없음. 구글 서버 한계(요청 50MB, base64로 약 1.33배)에 맞춘 안전선
@@ -49,7 +48,7 @@ function doPost(e){
     catch(err){ return out_({ ok: false, error: 'upload_init' }); }
   }
   // 큰 파일은 잠금 밖에서 먼저 드라이브에 올린다 (잠금을 오래 잡으면 다른 사람 요청이 밀림)
-  if((b.action === 'submit' && (b.file || b.absence)) || (b.action === 'idcard' && b.photo)){
+  if((b.action === 'submit' && (b.file || b.absence)) || (b.action === 'idcard' && (b.idform || b.photo))){
     try { const pre = preUpload_(b); if(pre) return out_(pre); }
     catch(err){ return out_({ ok: false, error: String(err) }); }
   }
@@ -165,29 +164,21 @@ function submit_(b){
   return { ok: true, me: me_(name) };
 }
 
-// 모바일사원증: 영문이름·휴대폰·사진(jpg)·동의. 직급은 소속으로 정함(소속 없으면 고른 값). 사전제출과 따로 저장.
+// 모바일사원증: 양식을 작성한 신청서 파일 + 사진(jpg). 사전제출과 따로 저장.
 function idcard_(b){
   const name = who_(b.token);
   if(!name) return { ok: false, error: 'auth' };
   if(deadlinePassed_()){ discard_(b); return { ok: false, error: 'deadline_passed' }; }
+  const prev = me_(name), up = b.__up || {};
   const fail = e => { discard_(b); return { ok: false, error: e }; };
-  const eng = String(b.engName || '').trim().replace(/\s+/g, ' ').slice(0, 60);
-  const digits = String(b.phone || '').replace(/\D/g, '');
-  const phone = /^01[016789]\d{7,8}$/.test(digits) ? digits.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3') : '';
-  const dept = (roster_().find(p => p.name === name) || {}).dept;
-  const rank = dept ? (dept === 'R&D' ? RANKS[0] : RANKS[1]) : (RANKS.indexOf(b.rank) >= 0 ? b.rank : '');
-  const prev = me_(name);
-  if(!/^[A-Za-z][A-Za-z .,'-]*$/.test(eng)) return fail('need_eng');
-  if(!phone) return fail('need_phone');
-  if(!rank) return fail('need_rank');
-  if(!b.photo && !prev.photoName) return fail('need_photo');
-  if(b.agree !== true) return fail('need_agree');
+  if(!up.idform && !prev.idformName) return fail('need_idform');
+  if(!up.photo && !prev.photoName) return fail('need_photo');
   const r = replyRow_(name, false), sh = sheet_('회신');
   const cur = sh.getDataRange().getValues()[r - 1] || [];
-  const up = (b.__up || {}).photo, oldId = cur[C.photoId] || '';
-  const ph = up ? [up.id, up.url, up.name] : [oldId, cur[C.photoUrl] || '', cur[C.photoName] || ''];
-  sh.getRange(r, C.eng + 1, 1, 7).setValues([[safe_(eng), "'" + phone, rank, ph[0], ph[1], safe_(ph[2]), stamp_()]]);
-  if(up && oldId && oldId !== up.id){ try { DriveApp.getFileById(oldId).setTrashed(true); } catch(err){} }
+  const pick = (u, id, url, nm) => u ? [u.id, u.url, safe_(u.name)] : [cur[id] || '', cur[url] || '', cur[nm] || ''];
+  const f = pick(up.idform, C.formId, C.formUrl, C.formName), ph = pick(up.photo, C.photoId, C.photoUrl, C.photoName);
+  sh.getRange(r, C.formId + 1, 1, 7).setValues([f.concat(ph, [stamp_()])]);
+  [[up.idform, cur[C.formId]], [up.photo, cur[C.photoId]]].forEach(x => { if(x[0] && x[1] && x[1] !== x[0].id){ try { DriveApp.getFileById(x[1]).setTrashed(true); } catch(err){} } });
   return { ok: true, me: me_(name) };
 }
 
@@ -258,18 +249,17 @@ function discard_(b){
   if(b && b.__up){ Object.keys(b.__up).forEach(k => { try { DriveApp.getFileById(b.__up[k].id).setTrashed(true); } catch(err){} }); b.__up = null; }
 }
 
-function deptOf_(name){ return (roster_().find(p => p.name === name) || {}).dept || ''; }
 function me_(name){
   const rows = sheet_('회신').getDataRange().getValues();
   const x = rows.find((row, i) => i > 0 && row[C.name] === name);
   return view_(name, x || []);
 }
-function view_(name, x, dept){
+function view_(name, x){
   return { name: name, attend: x[C.attend] || '', reason: x[C.reason] || '',
            home: x[C.dong] ? { sido: x[C.sido], sigungu: x[C.sigungu], dong: x[C.dong] } : null,
            fileName: x[C.fileName] || '', absenceName: x[C.absName] || '', lodge: x[C.lodge] || '',
            lodgeDays: String(x[C.lodgeDays] || '').split(',').map(s => s.trim()).filter(Boolean), submittedAt: String(x[C.at] || ''),
-           engName: x[C.eng] || '', phone: String(x[C.phone] || ''), rank: x[C.rank] || '', photoName: x[C.photoName] || '', idAt: String(x[C.idAt] || ''), dept: dept != null ? dept : deptOf_(name) };
+           idformName: x[C.formName] || '', photoName: x[C.photoName] || '', idAt: String(x[C.idAt] || '') };
 }
 
 /* ---------- 관리자 ---------- */
@@ -296,7 +286,7 @@ function list_(){
   const replies = sheet_('회신').getDataRange().getValues();
   const rows = roster_().map(p => {
     const x = replies.find((row, i) => i > 0 && row[C.name] === p.name) || [];
-    return Object.assign(view_(p.name, x, p.dept), { dept: p.dept, fileUrl: x[C.fileUrl] || '', absenceUrl: x[C.absUrl] || '', photoUrl: x[C.photoUrl] || '', placement: x[C.placement] || '' });
+    return Object.assign(view_(p.name, x), { dept: p.dept, fileUrl: x[C.fileUrl] || '', absenceUrl: x[C.absUrl] || '', idformUrl: x[C.formUrl] || '', photoUrl: x[C.photoUrl] || '', placement: x[C.placement] || '' });
   });
   const coords = {};
   sheet_('좌표').getDataRange().getValues().forEach((x, i) => { if(i > 0 && x[0]) coords[x[0]] = { lat: Number(x[1]), lng: Number(x[2]) }; });
@@ -348,7 +338,7 @@ function sheet_(name){
     sh = ss.insertSheet(name);
     sh.getRange(1, 1, 1, TABS[name].length).setValues([TABS[name]]);
     sh.setFrozenRows(1);
-  } else if(sh.getLastColumn() < TABS[name].length){   // 칸이 늘어난 경우 머리글만 보탬
+  } else if(sh.getLastColumn() < TABS[name].length || sh.getRange(1, 1, 1, TABS[name].length).getValues()[0].join('|') !== TABS[name].join('|')){   // 칸이 늘거나 이름이 바뀐 경우 머리글만 고침
     sh.getRange(1, 1, 1, TABS[name].length).setValues([TABS[name]]);
   }
   return sh;

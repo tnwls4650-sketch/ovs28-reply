@@ -15,6 +15,7 @@ function makeSheet(name){
       if (!isText && typeof val === 'string' && /^\d+$/.test(val)) val = Number(val);   // 시트처럼 숫자로 바꿈
       sh.data[r+i-1][c+j-1] = val; })); return this; },
     setValue(v){ return this.setValues([[v]]); },
+    getValues(){ return Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => ((sh.data[r+i-1] || [])[c+j-1] ?? ''))); },
     clearContent(){ for (let i = 0; i < nr; i++) for (let j = 0; j < nc; j++){ ensure(r+i, c+j); sh.data[r+i-1][c+j-1] = ''; } return this; },
     setNumberFormat(f){ for (let j = 0; j < nc; j++) sh.fmt[c+j] = f; return this; }
   });

@@ -187,14 +187,11 @@ textarea{min-height:84px;resize:vertical}
 .status.wait{background:var(--warn-soft);color:var(--warn)}
 .status small{display:block;font-weight:600;opacity:.85}
 .status .ic{font-size:22px}
-.idgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px 18px}
-.ro{border:1.5px solid var(--line2);background:#fafbfd;border-radius:12px;padding:12px 14px;font-weight:700}
-.ro small{font-weight:600;color:var(--muted);margin-left:6px}
-.agree{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:14px;padding:14px;font-size:14.5px;cursor:pointer}
-.agree.on{border-color:var(--gold);background:var(--gold-soft)}
-.agree input{width:18px;height:18px;accent-color:var(--amber);margin:2px 0 0;flex:none}
-.idfix{display:flex;flex-wrap:wrap;gap:6px}
-.idfix span{font-size:12.5px;font-weight:700;background:var(--line2);border-radius:999px;padding:3px 10px;color:#3b4252}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.step{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:#fff}
+.step>b{display:flex;align-items:center;gap:8px;font-size:15px}
+.step>b i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--gold-soft);color:var(--amber);display:grid;place-items:center;font-size:13px;font-weight:800;flex:none}
+.step p{margin:6px 0 0;font-size:13.5px;color:var(--muted)}
 .err{color:var(--warn);font-size:13.5px;font-weight:700;min-height:1px}
 .saved{color:var(--ok);font-weight:700;font-size:13.5px}
 
@@ -332,7 +329,7 @@ button.place{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100
   .daylist{display:flex}
   .choice,.choice.three{grid-template-columns:1fr}
   .check{grid-template-columns:76px 1fr}
-  .idgrid{grid-template-columns:1fr}
+  .steps{grid-template-columns:1fr}
   .stats{grid-template-columns:1fr 1fr}
   .grid2{grid-template-columns:1fr}
   .tbl{display:none}
@@ -349,7 +346,6 @@ button.place{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100
 <script src="data/offices.js"></script>
 <script src="data/schedule.js"></script>
 <script src="js/core.js"></script>
-<script src="js/docx.js"></script>
 <script>
 (() => {
 'use strict';
@@ -372,9 +368,7 @@ const ERR = {
   network: '연결이 불안정해요. 잠시 후 다시 시도해 주세요.',
   busy: '지금 접속이 몰려 있어요. 잠시 후 다시 눌러 주세요.',
   admin_locked: '관리자 번호를 여러 번 틀려서 30분 동안 잠겼어요.',
-  need_eng: '영문이름을 영문으로 적어 주세요. (예: HONG GILDONG)', need_phone: '휴대전화번호를 010-0000-0000 형식으로 적어 주세요.',
-  need_rank: '직급을 골라 주세요.', need_photo: '사원증 사진(jpg)을 올려 주세요.', need_jpg: '사원증 사진은 jpg 파일만 받아요. jpg로 저장해서 올려 주세요.',
-  need_agree: '사원증 신청 확인 문구에 체크해 주세요.'
+  need_idform: '작성한 모바일사원증 신청서 파일을 올려 주세요.', need_photo: '사원증 사진(jpg)을 올려 주세요.', need_jpg: '사원증 사진은 jpg 파일만 받아요. jpg로 저장해서 올려 주세요.'
 };
 const errText = e => ERR[e] || ('문제가 생겼어요 (' + e + ')');
 function toast(msg){ const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2600); }
@@ -392,7 +386,7 @@ function fdb(){ try{ return JSON.parse(localStorage.getItem(PK)) || null; }catch
 function fsave(d){ localStorage.setItem(PK, JSON.stringify(d)); }
 function fakeApi(action, b){
   let d = fdb() || { roster: [{ name: '연습', pin4: '0000' }, { name: '홍길동', pin4: '1234' }], replies: {}, coords: {}, config: { deadline: '', kakaoUrl: '', campusName: '연수원', campusAddr: '', hqAddr: '서울 용산구 백범로90다길 13', notice: '' } };
-  const me = n => Object.assign({ name: n, attend: '', reason: '', home: null, fileName: '', absenceName: '', lodge: '', lodgeDays: [], submittedAt: '', engName: '', phone: '', rank: '', photoName: '', idAt: '' }, d.replies[n] || {}, { dept: (d.roster.find(x => x.name === n) || {}).dept || '' });
+  const me = n => Object.assign({ name: n, attend: '', reason: '', home: null, fileName: '', absenceName: '', lodge: '', lodgeDays: [], submittedAt: '', idformName: '', photoName: '', idAt: '' }, d.replies[n] || {});
   const done = o => { fsave(d); return JSON.parse(JSON.stringify(o)); };
   const tokName = t => (t || '').startsWith('p:') ? t.slice(2) : null;
   switch(action){
@@ -422,20 +416,19 @@ function fakeApi(action, b){
     }
     case 'idcard': {
       const n = tokName(b.token); if(!n) return { ok: false, error: 'auth' };
-      const prev = me(n), dept = (d.roster.find(x => x.name === n) || {}).dept || '';
-      const eng = String(b.engName || '').trim(), phone = docx.phoneOf(b.phone), rank = docx.rankOf(dept) || (['주임연구원','사원A'].indexOf(b.rank) >= 0 ? b.rank : '');
-      if(!/^[A-Za-z][A-Za-z .,'-]*$/.test(eng)) return { ok: false, error: 'need_eng' };
-      if(!phone) return { ok: false, error: 'need_phone' };
-      if(!rank) return { ok: false, error: 'need_rank' };
+      const prev = me(n);
+      if(!b.idform && !prev.idformName) return { ok: false, error: 'need_idform' };
       if(!b.photo && !prev.photoName) return { ok: false, error: 'need_photo' };
       if(b.photo && !/\.(jpe?g)$/i.test(b.photo.name)) return { ok: false, error: 'need_jpg' };
-      if(b.agree !== true) return { ok: false, error: 'need_agree' };
-      d.replies[n] = Object.assign({}, d.replies[n] || {}, { engName: eng, phone, rank, photoName: b.photo ? '26신입사원_' + n + '.jpg' : prev.photoName, photoUrl: b.photo ? '#연습-사진' : prev.photoUrl || '', idAt: new Date().toLocaleString('sv').slice(0, 16) });
+      const ext = x => ((x.name.match(/\.([A-Za-z0-9]{1,6})$/) || [, 'bin'])[1]).toLowerCase();
+      d.replies[n] = Object.assign({}, d.replies[n] || {}, {
+        idformName: b.idform ? '28기_사원증신청서_' + n + '.' + ext(b.idform) : prev.idformName, idformUrl: b.idform ? '#연습-파일' : prev.idformUrl || '',
+        photoName: b.photo ? '26신입사원_' + n + '.jpg' : prev.photoName, photoUrl: b.photo ? '#연습-사진' : prev.photoUrl || '', idAt: new Date().toLocaleString('sv').slice(0, 16) });
       return done({ ok: true, me: me(n) });
     }
   }
   if(String(b.pin) !== '0000') return { ok: false, error: 'pin' };
-  const list = () => ({ ok: true, rows: d.roster.map(p => Object.assign({ placement: '', fileUrl: '', absenceUrl: '', photoUrl: '' }, me(p.name), { dept: p.dept || '' })), coords: d.coords, config: d.config, sheetUrl: '' });
+  const list = () => ({ ok: true, rows: d.roster.map(p => Object.assign({ placement: '', fileUrl: '', absenceUrl: '', idformUrl: '', photoUrl: '' }, me(p.name), { dept: p.dept || '' })), coords: d.coords, config: d.config, sheetUrl: '' });
   switch(action){
     case 'adminLogin': return done({ ok: true, config: d.config });
     case 'list': return done(list());
@@ -458,17 +451,8 @@ const fmtDate = iso => { if(!iso) return ''; const [, m, d] = iso.split('-').map
 const homeText = h => h && h.dong ? [h.sido, h.sigungu, h.dong].filter(Boolean).join(' ') : '';
 const DEADLINE = () => S.config.deadline || SC.deadline;
 const FORM_URL = 'forms/28' + '기_교육불참사유서.docx?v=5';
-const IDCARD_URL = 'forms/28' + '기_모바일사원증_신청서.docx?v=1';
-const idDone = r => !!(r && r.photoName && r.engName);
-// 작성된 사원증 신청서(워드) 만들기: 서식 파일 빈칸에 값 채움
-let idTpl = null;
-async function idcardBlob(r){
-  if(!idTpl) idTpl = fetch(IDCARD_URL).then(x => { if(!x.ok) throw new Error('tpl'); return x.arrayBuffer(); }).catch(e => { idTpl = null; throw e; });
-  const out = await docx.idcardDocx(new Uint8Array(await idTpl), { name: r.name, engName: r.engName, phone: r.phone, rank: r.rank, date: String(r.idAt || '').slice(0, 10) });
-  return new Blob([out], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-}
-const idcardFile = r => '모바일사원증_발급신청서_' + r.name + '.docx';
-function saveBlob(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+const IDCARD_URL = 'forms/28' + '기_모바일사원증_신청서.docx?v=2';
+const idDone = r => !!(r && r.idformName && r.photoName);
 const ATT = { Y: '참석', P: '부분 불참', N: '전체 불참' };
 const sizeText = f => f.size < 102400 ? Math.max(1, Math.round(f.size / 1024)) + 'KB' : (f.size / 1048576).toFixed(1) + 'MB';
 const lodgeText = r => r.lodge === 'Y' ? '희망 · ' + (r.lodgeDays || []).join(', ') : r.lodge === 'N' ? '필요 없음' : '';
@@ -557,6 +541,7 @@ function viewInfo(v){
         <dt>집합</dt><dd><b>12월 21일(월) 07:50까지</b> · 본사 대회의실(4-2)</dd>
         <dt>복장</dt><dd>비즈니스 캐주얼<br><small>공식 일정 뒤에는 트레이닝복·운동화 착용 가능</small></dd>
         <dt>준비물</dt><dd>개인용품<br><small>취침용 의복, 세면도구 등 숙박에 필요한 물품</small></dd>
+        <dt>출입</dt><dd><b>모바일사원증</b>으로 출입<br><small>에스원(S1) 문자 수신 → 회원가입 → 모바일 등록정보 확인 (신청서는 사전제출 탭)</small></dd>
         <dt>현업 배치</dt><dd><b>12월 30일(수)</b></dd>
       </dl></section>
     <section class="card"><div class="kick">Schedule</div><h2 style="margin-bottom:14px">교육 일정</h2>
@@ -734,81 +719,85 @@ function viewReply(v){
     S.me = r.me; S.draft = null; toast('제출 완료'); renderMain();
   };
 }
-/* 모바일사원증 발급 신청 (사전제출과 따로 저장) */
+/* 모바일사원증 발급 신청: 양식 작성 후 파일 제출 (사전제출과 따로 저장) */
 function idcardHtml(lock){
-  const me = S.me, dis = lock ? 'disabled' : '';
-  if(!S.idd) S.idd = { engName: me.engName || '', phone: me.phone || '', rank: me.rank || '', photo: null, agree: idDone(me) };
-  const I = S.idd, fixed = docx.rankOf(me.dept);
+  const me = S.me;
+  if(!S.idd) S.idd = { idform: null, photo: null };
+  const I = S.idd;
   const st = idDone(me)
-    ? `<div class="status ok" style="margin-bottom:18px"><span class="ic">🪪</span><div>신청 완료<small>${esc(me.idAt)} 신청 · ${lock ? '마감 · 수정 불가' : '마감 전까지 수정 가능'}</small></div></div>`
-    : `<div class="status wait" style="margin-bottom:18px"><span class="ic">🪪</span><div>미신청 · ${esc(fmtDate(DEADLINE()))}까지 신청 필수</div></div>`;
+    ? `<div class="status ok" style="margin-bottom:18px"><span class="ic">🪪</span><div>제출 완료<small>${esc(me.idAt)} 제출 · ${lock ? '마감 · 수정 불가' : '마감 전까지 다시 낼 수 있음'}</small></div></div>`
+    : `<div class="status wait" style="margin-bottom:18px"><span class="ic">🪪</span><div>미제출 · ${esc(fmtDate(DEADLINE()))}까지 제출 필수</div></div>`;
+  const box = (key, cur, nowName, label, accept, hint) => `${nowName && !cur ? `<div class="file-now">📎 제출 파일: ${esc(nowName)}</div>` : ''}
+        <label class="drop" data-iddrop="${key}" ${lock ? 'hidden' : ''}><input type="file" ${accept ? `accept="${accept}"` : ''} hidden>
+          ${cur ? `<b>📄 ${esc(cur.name)}</b><br><span>${sizeText(cur)} · 다시 누르면 변경</span>` : `<b>${nowName ? label + ' 변경' : label + ' 선택'}</b><br><span>${hint}</span>`}
+        </label>`;
   return `<section class="card"><div class="kick">ID Card</div><h2 style="margin-bottom:6px">모바일사원증 발급 신청</h2>
-    <p class="sub">도곡 신사옥 · 아래 칸을 채우면 발급 신청서가 자동 작성돼요.</p>
+    <p class="sub">첫날부터 모바일사원증으로 출입 · 양식 작성 후 사진과 함께 제출</p>
     ${st}
+    <div class="steps" style="margin-bottom:22px">
+      <div class="step"><b><i>1</i>신청서 제출</b><p>양식 작성 + 사진(jpg) 첨부 · ${esc(fmtDate(DEADLINE()))}까지</p></div>
+      <div class="step"><b><i>2</i>에스원 문자 확인</b><p>에스원(S1)에서 문자 수신 시 <b style="color:var(--ink)">회원가입</b> 후 <b style="color:var(--ink)">모바일 등록정보 확인</b></p></div>
+      <div class="step"><b><i>3</i>첫날 출입</b><p>12/21(월) 첫날 <b style="color:var(--ink)">모바일사원증으로 출입</b></p></div>
+    </div>
     <form class="form" id="idf">
-      <div class="fg"><span class="lab">자동 기재</span>
-        <div class="idfix"><span>사유: 신규</span><span>한글이름: ${esc(me.name)}</span><span>사원번호·부서: 미기재</span><span>직책: 담당</span><span>신청일: 제출한 날</span></div></div>
-      <div class="idgrid">
-        <div class="fg"><label for="ide">영문이름<span class="req">*</span></label><input id="ide" type="text" autocomplete="off" placeholder="예: HONG GILDONG" value="${esc(I.engName)}" ${dis}></div>
-        <div class="fg"><label for="idp">휴대전화번호<span class="req">*</span></label><input id="idp" type="tel" inputmode="numeric" autocomplete="tel" placeholder="010-0000-0000" value="${esc(I.phone)}" ${dis}></div>
-      </div>
-      <div class="fg"><span class="lab">직급<span class="req">*</span></span>
-        ${fixed ? `<div class="ro">${esc(fixed)}<small>${esc(me.dept)} 소속 기준 자동</small></div>`
-          : `<ul class="bl help"><li>R&amp;D는 주임연구원, 그 외는 사원A</li></ul><div class="choice" role="radiogroup">${['주임연구원','사원A'].map(k => `<button type="button" class="opt${I.rank === k ? ' on' : ''}" data-rank="${k}" role="radio" aria-checked="${I.rank === k}" ${dis}><span class="dot"></span><span>${k}<small>${k === '사원A' ? '그 외' : 'R&amp;D'}</small></span></button>`).join('')}</div>`}
+      <div class="fg"><span class="lab">모바일사원증 신청서<span class="req">*</span></span>
+        <ul class="bl help"><li>양식 내려받아 작성 후 파일 첨부 (워드·PDF·사진 가능)</li><li>사유 신규 · 사원번호·부서 미기재 · 직급 R&amp;D 주임연구원 / 그 외 사원A · 직책 담당</li></ul>
+        <a class="dl" href="${IDCARD_URL}" download="모바일사원증_발급신청서.docx">📄 모바일사원증 신청서 양식 내려받기 (워드)</a>
+        ${box('idform', I.idform, me.idformName, '신청서 파일', '', '클릭 또는 끌어다 놓기')}
       </div>
       <div class="fg"><span class="lab">사원증 사진 (jpg)<span class="req">*</span></span>
         <ul class="bl help"><li>jpg 파일만 가능 · 파일 이름은 <b>26신입사원_${esc(me.name)}.jpg</b>로 자동 저장</li></ul>
-        ${me.photoName && !I.photo ? `<div class="file-now">📷 제출 사진: ${esc(me.photoName)}</div>` : ''}
-        <label class="drop" data-photo ${lock ? 'hidden' : ''}><input type="file" accept=".jpg,.jpeg,image/jpeg" hidden>
-          ${I.photo ? `<b>📷 ${esc(I.photo.name)}</b><br><span>${sizeText(I.photo)} · 다시 누르면 변경</span>` : `<b>${me.photoName ? '사진 변경' : '사진 선택'}</b><br><span>클릭 또는 끌어다 놓기</span>`}
-        </label>
+        ${box('photo', I.photo, me.photoName, '사진', '.jpg,.jpeg,image/jpeg', '클릭 또는 끌어다 놓기')}
       </div>
-      <label class="agree${I.agree ? ' on' : ''}"><input type="checkbox" id="ida" ${I.agree ? 'checked' : ''} ${dis}><span>본인은 당사의 사원증을 신청합니다. 사원증 분실에 따른 피해 및 책임은 본인에게 귀속됨을 인정합니다.</span></label>
       <div class="err" id="ider"></div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap">
-        <button class="btn gold big" id="idb" type="submit" style="flex:1" ${dis}>${lock ? '마감' : idDone(me) ? '수정 신청하기' : '사원증 신청하기'}</button>
-        ${idDone(me) ? '<button class="btn" type="button" id="iddl">📄 내 신청서 보기 (워드)</button>' : ''}
-      </div>
+      <button class="btn gold big" id="idb" type="submit" ${lock ? 'disabled' : ''}>${lock ? '마감' : idDone(me) ? '다시 제출하기' : '사원증 신청서 제출하기'}</button>
     </form></section>`;
 }
 function bindIdcard(v, lock){
-  const me = S.me, I = S.idd;
-  const dl = $('#iddl', v); if(dl) dl.onclick = async () => { try{ saveBlob(await idcardBlob(me), idcardFile(me)); }catch(e){ toast('신청서를 만들지 못했어요. 새로고침 후 다시 해 주세요.'); } };
   if(lock) return;
-  const keep = () => { I.engName = $('#ide', v).value; I.phone = $('#idp', v).value; };
-  $('#ide', v).oninput = keep; $('#idp', v).oninput = keep;
-  $('#ida', v).onchange = e => { I.agree = e.target.checked; e.target.closest('.agree').classList.toggle('on', I.agree); };
-  v.querySelectorAll('[data-rank]').forEach(b => b.onclick = () => { keep(); I.rank = b.dataset.rank; viewReply(v); });
-  const drop = $('[data-photo]', v), fi = drop.querySelector('input');
-  const pick = f => { if(!f) return; const er = $('#ider', v); if(!/\.(jpe?g)$/i.test(f.name)){ er.textContent = ERR.need_jpg; return; } if(!f.size){ er.textContent = ERR.empty_file; return; } keep(); I.photo = f; viewReply(v); };
-  fi.onchange = () => pick(fi.files[0]);
-  drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
-  drop.ondragleave = () => drop.classList.remove('over');
-  drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); pick(e.dataTransfer.files[0]); };
+  const me = S.me, I = S.idd;
+  v.querySelectorAll('[data-iddrop]').forEach(drop => {
+    const key = drop.dataset.iddrop, fi = drop.querySelector('input');
+    const pick = f => { if(!f) return; const er = $('#ider', v);
+      if(key === 'photo' && !/\.(jpe?g)$/i.test(f.name)){ er.textContent = ERR.need_jpg; return; }
+      if(!f.size){ er.textContent = ERR.empty_file; return; } I[key] = f; viewReply(v); };
+    fi.onchange = () => pick(fi.files[0]);
+    drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+    drop.ondragleave = () => drop.classList.remove('over');
+    drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); pick(e.dataTransfer.files[0]); };
+  });
   $('#idf', v).onsubmit = async e => {
-    e.preventDefault(); keep();
-    const err = $('#ider', v), btn = $('#idb', v), rank = docx.rankOf(me.dept) || I.rank;
+    e.preventDefault();
+    const err = $('#ider', v), btn = $('#idb', v);
     err.textContent = '';
-    const need = !/^[A-Za-z][A-Za-z .,'-]*$/.test(I.engName.trim()) ? 'need_eng' : !docx.phoneOf(I.phone) ? 'need_phone' : !rank ? 'need_rank'
-      : !I.photo && !me.photoName ? 'need_photo' : !I.agree ? 'need_agree' : '';
+    const need = !I.idform && !me.idformName ? 'need_idform' : !I.photo && !me.photoName ? 'need_photo' : '';
     if(need){ err.textContent = ERR[need]; return; }
-    btn.disabled = true; btn.textContent = I.photo ? '사진 올리는 중…' : '신청 중…';
-    let photo = null;
-    if(I.photo){
-      try{ photo = await uploadDirect('photo', I.photo, n => { btn.textContent = `사진 올리는 중… ${Math.min(99, Math.floor(n / I.photo.size * 100))}%`; }); }
+    if(!I.idform && !I.photo){ toast('바꾼 파일이 없어요'); return; }
+    btn.disabled = true; btn.textContent = '파일 올리는 중…';
+    const sel = [I.idform ? ['idform', I.idform] : null, I.photo ? ['photo', I.photo] : null].filter(Boolean);
+    const total = sel.reduce((n, x) => n + x[1].size, 0) || 1, done = {};
+    const prog = () => { btn.textContent = `파일 올리는 중… ${Math.min(99, Math.floor(Object.values(done).reduce((n, x) => n + x, 0) / total * 100))}%`; };
+    const pack = async ([key, f]) => {
+      try{ return await uploadDirect(key, f, n => { done[key] = n; prog(); }); }
       catch(x){
-        if(x === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.idd = null; renderLogin(ERR.auth); return; }
-        if(x === 'deadline_passed' || x === 'need_jpg' || x === 'empty_file' || I.photo.size > 35 * 1048576){ err.textContent = errText(x === 'practice' ? 'too_big' : x); btn.disabled = false; btn.textContent = '다시 신청하기'; return; }
-        photo = { name: I.photo.name, mime: I.photo.type || 'image/jpeg', b64: await toB64(I.photo) };
+        if(x === 'auth' || x === 'deadline_passed' || x === 'empty_file' || x === 'need_jpg') throw x;
+        if(f.size > 35 * 1048576) throw 'too_big';
+        return { name: f.name, mime: f.type || 'application/octet-stream', b64: await toB64(f) };
       }
+    };
+    const body = { token: S.token };
+    try{ const got = await Promise.all(sel.map(pack)); sel.forEach((x, i) => { body[x[0]] = got[i]; }); }
+    catch(x){
+      if(x === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.idd = null; renderLogin(ERR.auth); return; }
+      err.textContent = typeof x === 'string' && ERR[x] ? ERR[x] : '파일을 읽지 못했어요. 다시 골라 주세요.'; btn.disabled = false; btn.textContent = '다시 제출하기'; return;
     }
-    btn.textContent = '신청 중…';
-    const r = await api('idcard', { token: S.token, engName: I.engName.trim(), phone: docx.phoneOf(I.phone), rank, photo, agree: true });
+    btn.textContent = '제출 중…';
+    const r = await api('idcard', body);
     if(!r.ok){
       if(r.error === 'auth'){ sessionStorage.removeItem('ovs28-token'); S.idd = null; renderLogin(ERR.auth); return; }
-      err.textContent = errText(r.error); btn.disabled = false; btn.textContent = '다시 신청하기'; return;
+      err.textContent = errText(r.error); btn.disabled = false; btn.textContent = '다시 제출하기'; return;
     }
-    S.me = Object.assign(S.me, r.me); S.idd = null; toast('사원증 신청 완료'); renderMain();
+    S.me = Object.assign(S.me, r.me); S.idd = null; toast('사원증 신청서 제출 완료'); renderMain();
   };
 }
 // 서버에서 1회용 업로드 주소를 받아 파일을 구글 드라이브로 바로 보냄 → { id, name }
@@ -858,6 +847,7 @@ function viewAsk(v){
       <dl class="faq">
         <div><dt><b>Q.</b>제출한 내용을 수정할 수 있나요?</dt><dd><b>A.</b>12/16(수) 마감 전까지 수정 가능 (마지막 제출 내용으로 저장)</dd></div>
         <div><dt><b>Q.</b>하루만 불참해도 불참사유서를 내야 하나요?</dt><dd><b>A.</b>부분 불참도 불참사유서 제출 필수 (사전제출 탭에서 양식 다운로드)</dd></div>
+        <div><dt><b>Q.</b>모바일사원증은 어떻게 받나요?</dt><dd><b>A.</b>사전제출 탭에서 신청서 양식 작성·사진(jpg)과 함께 제출 → 에스원(S1) 문자 수신 시 회원가입 후 모바일 등록정보 확인 → 12/21(월) 첫날 모바일사원증으로 출입</dd></div>
         <div><dt><b>Q.</b>거주지는 왜 받나요?</dt><dd><b>A.</b>12/24(목) 영업동승 시 거주지 인근 영업소 배정용 (동까지만 저장)</dd></div>
         <div><dt><b>Q.</b>숙소는 누가 지원받나요?</dt><dd><b>A.</b>경기·인천 외 지역 거주자 대상, 양재 인근 숙소 지원 예정 (영종도는 지원)</dd></div>
       </dl></section></div>`;
@@ -905,7 +895,7 @@ function adminRender(){
       <div class="stat"><small>제출 마감</small><b style="font-size:20px">${esc(fmtDate(D.config.deadline || SC.deadline))} <i>${dLabel(dDay(D.config.deadline || SC.deadline))}</i></b></div>
     </div>
     ${pend.length ? `<div class="card" style="padding:16px 18px"><b>아직 안 낸 사람 ${pend.length}명</b><div class="pending">${pend.map(r => `<span>${esc(r.name)}</span>`).join('')}</div></div>` : ''}
-    ${idPend.length ? `<div class="card" style="padding:16px 18px"><b>사원증 미신청 ${idPend.length}명</b><div class="pending">${idPend.map(r => `<span>${esc(r.name)}</span>`).join('')}</div></div>` : ''}
+    ${idPend.length ? `<div class="card" style="padding:16px 18px"><b>사원증 신청서 미제출 ${idPend.length}명</b><div class="pending">${idPend.map(r => `<span>${esc(r.name)}</span>`).join('')}</div></div>` : ''}
     <div class="subtabs">${tabs.map(t => `<button data-at="${t[0]}" class="${A.tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
     <div id="av"></div>
   </main></div></div>`;
@@ -928,9 +918,9 @@ function nearHtml(h, team){
 function attendPill(r){ return r.attend ? `<span class="pill ${r.attend.toLowerCase()}">${ATT[r.attend] || esc(r.attend)}</span>` : '<span class="pill none">미제출</span>'; }
 function linkOf(name, url){ return name ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a>` : '<span style="color:var(--muted)">–</span>'; }
 function fileLink(r){ return linkOf(r.fileName, r.fileUrl); }
-function idCell(r, i){
-  if(!idDone(r)) return '<span class="pill none">미신청</span>';
-  return `<div class="near"><span>${esc(r.engName)}</span><em>${esc(r.phone)} · ${esc(r.rank)}</em><span style="font-weight:600">${linkOf('사진', r.photoUrl)} · <a href="#" data-iddoc="${i}">신청서</a></span></div>`;
+function idCell(r){
+  if(!r.idformName && !r.photoName) return '<span class="pill none">미제출</span>';
+  return `<div class="near"><span>${linkOf('신청서', r.idformUrl)}</span><span>${linkOf('사진', r.photoUrl)}</span></div>`;
 }
 function absLink(r){ return linkOf(r.absenceName, r.absenceUrl); }
 function adminStatus(v){
@@ -942,32 +932,21 @@ function adminStatus(v){
   const rows = all.filter(r => inG(r, A.dept));
   const segHtml = `<div class="seg" role="tablist" aria-label="소속">${groups.map(([g, label]) => { const m = all.filter(r => inG(r, g)); return `<button type="button" data-dept="${esc(g)}" class="${g === A.dept ? 'on' : ''}">${esc(label)}<small>제출 ${m.filter(r => r.attend).length}/${m.length}</small></button>`; }).join('')}</div>`;
   v.innerHTML = `<section class="card"><div class="tools"><div><h2 class="h" style="margin:0;font-size:19px">제출 현황 · 영업소 배치</h2><div style="font-size:12.5px;color:var(--muted)">가까운 곳은 거주 동 중심에서 영업소까지 <b>직선거리</b>예요. 배치는 고르는 즉시 저장돼요.${A.geo ? ' · ' + esc(A.geo) : ''}</div></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="rf">새로고침</button><button class="btn" id="idzip">사원증 신청서 모두 받기</button><button class="btn gold" id="csv">엑셀(CSV) 받기</button></div></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="rf">새로고침</button><button class="btn gold" id="csv">엑셀(CSV) 받기</button></div></div>
     ${segHtml}
     <div style="overflow-x:auto"><table class="tbl"><thead><tr><th>이름</th><th>소속</th><th>참석</th><th>거주지</th><th>숙소</th><th>자기소개</th><th>불참사유서</th><th>모바일사원증</th><th>가까운 1팀 영업소</th><th>가까운 2팀 거점</th><th>배치</th><th>제출</th></tr></thead><tbody>
     ${rows.map((r, i) => `<tr><td><b>${esc(r.name)}</b></td><td>${deptTag(r.dept)}</td><td>${attendPill(r)}${r.reason ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;max-width:160px">${esc(r.reason)}</div>` : ''}</td>
-      <td>${esc(homeText(r.home)) || '–'}</td><td style="font-size:12.5px">${esc(lodgeText(r)) || '–'}</td><td>${fileLink(r)}</td><td>${absLink(r)}</td><td>${idCell(r, i)}</td><td>${nearHtml(r.home, 'team1')}</td><td>${nearHtml(r.home, 'team2')}</td>
+      <td>${esc(homeText(r.home)) || '–'}</td><td style="font-size:12.5px">${esc(lodgeText(r)) || '–'}</td><td>${fileLink(r)}</td><td>${absLink(r)}</td><td>${idCell(r)}</td><td>${nearHtml(r.home, 'team1')}</td><td>${nearHtml(r.home, 'team2')}</td>
       <td><select data-pl="${i}" aria-label="${esc(r.name)} 배치">${placeOptions(r.placement)}</select></td><td style="font-size:12px;color:var(--muted);white-space:nowrap">${esc(r.submittedAt) || '–'}</td></tr>`).join('')}
     </tbody></table></div>
     <div class="mcards">${rows.map((r, i) => `<div class="mcard"><div class="top"><b>${esc(r.name)}</b> ${deptTag(r.dept)}${attendPill(r)}</div>
       ${r.reason ? `<div style="color:var(--muted)">사유: ${esc(r.reason)}</div>` : ''}
-      <div>📍 ${esc(homeText(r.home)) || '–'}</div>${r.lodge ? `<div>🛏️ 숙소 ${esc(lodgeText(r))}</div>` : ''}<div>📎 ${fileLink(r)}</div>${r.absenceName ? `<div>📝 ${absLink(r)}</div>` : ''}<div>🪪 ${idCell(r, i)}</div>
+      <div>📍 ${esc(homeText(r.home)) || '–'}</div>${r.lodge ? `<div>🛏️ 숙소 ${esc(lodgeText(r))}</div>` : ''}<div>📎 ${fileLink(r)}</div>${r.absenceName ? `<div>📝 ${absLink(r)}</div>` : ''}<div>🪪 ${idCell(r)}</div>
       ${r.home ? `<div class="grid2" style="gap:8px"><div><small style="color:var(--muted);font-weight:700">1팀</small>${nearHtml(r.home, 'team1')}</div><div><small style="color:var(--muted);font-weight:700">2팀</small>${nearHtml(r.home, 'team2')}</div></div>` : ''}
       <select data-pl="${i}" aria-label="${esc(r.name)} 배치">${placeOptions(r.placement)}</select></div>`).join('')}</div>
   </section>`;
   $('#rf').onclick = adminLoad;
   $('#csv').onclick = csv;
-  $('#idzip').onclick = async () => {
-    const done = rows.filter(idDone);
-    if(!done.length){ toast('사원증을 신청한 사람이 없어요'); return; }
-    try{
-      const files = [];
-      for(const r of done) files.push({ name: idcardFile(r), data: new Uint8Array(await (await idcardBlob(r)).arrayBuffer()) });
-      saveBlob(new Blob([docx.zip(files)], { type: 'application/zip' }), `OVS28기_모바일사원증_신청서_${A.dept === '-' ? '미지정' : A.dept || '전체'}_${todayISO()}.zip`);
-      toast(`신청서 ${done.length}장을 묶어 받았어요 (사진은 드라이브 폴더에 26신입사원_이름.jpg)`);
-    }catch(e){ toast('신청서를 만들지 못했어요. 새로고침 후 다시 해 주세요.'); }
-  };
-  v.querySelectorAll('[data-iddoc]').forEach(a => a.onclick = async e => { e.preventDefault(); const r = rows[+a.dataset.iddoc]; try{ saveBlob(await idcardBlob(r), idcardFile(r)); }catch(x){ toast('신청서를 만들지 못했어요.'); } });
   v.querySelectorAll('[data-dept]').forEach(b => b.onclick = () => { A.dept = b.dataset.dept; adminStatus(v); });
   v.querySelectorAll('[data-pl]').forEach(s => s.onchange = async () => {
     const r = rows[+s.dataset.pl], val = s.value;
@@ -977,9 +956,9 @@ function adminStatus(v){
   });
 }
 function csv(){
-  const head = ['이름','소속','참석','불참 일정·사유','불참사유서','사유서 링크','시도','시군구','동','숙소','숙소 날짜','자기소개 파일','파일 링크','1팀 가까운 순','2팀 가까운 순','배치','제출 시각','영문이름','휴대전화번호','직급','사원증 사진','사진 링크','사원증 신청 시각'];
+  const head = ['이름','소속','참석','불참 일정·사유','불참사유서','사유서 링크','시도','시군구','동','숙소','숙소 날짜','자기소개 파일','파일 링크','1팀 가까운 순','2팀 가까운 순','배치','제출 시각','사원증 신청서','신청서 링크','사원증 사진','사진 링크','사원증 제출 시각'];
   const fmtN = n => n ? n.map(x => `${x.name}(${x.km}km)`).join(' / ') : '';
-  const lines = [head].concat(deptSort(A.data.rows).map(r => [r.name, r.dept || '미지정', ATT[r.attend] || '미제출', r.reason, r.absenceName, r.absenceUrl, r.home && r.home.sido, r.home && r.home.sigungu, r.home && r.home.dong, r.lodge === 'Y' ? '희망' : r.lodge === 'N' ? '필요 없음' : '', (r.lodgeDays || []).join(', '), r.fileName, r.fileUrl, fmtN(near(r.home, 'team1')), fmtN(near(r.home, 'team2')), r.placement, r.submittedAt, r.engName, r.phone, r.rank, r.photoName, r.photoUrl, r.idAt]));
+  const lines = [head].concat(deptSort(A.data.rows).map(r => [r.name, r.dept || '미지정', ATT[r.attend] || '미제출', r.reason, r.absenceName, r.absenceUrl, r.home && r.home.sido, r.home && r.home.sigungu, r.home && r.home.dong, r.lodge === 'Y' ? '희망' : r.lodge === 'N' ? '필요 없음' : '', (r.lodgeDays || []).join(', '), r.fileName, r.fileUrl, fmtN(near(r.home, 'team1')), fmtN(near(r.home, 'team2')), r.placement, r.submittedAt, r.idformName, r.idformUrl, r.photoName, r.photoUrl, r.idAt]));
   const text = '﻿' + lines.map(l => l.map(core.csvCell).join(',')).join('\r\n');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));

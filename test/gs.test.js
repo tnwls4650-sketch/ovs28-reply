@@ -218,38 +218,39 @@ test('직접 업로드: 올린 파일 id로 제출, 남의 이름·다른 폴더
   assert.strictEqual(g.files[mine].trashed, true);   // 새 파일로 바꾸면 이전 파일은 휴지통
 });
 
-test('모바일사원증: 영문·휴대폰·jpg 사진·동의 필수, 직급은 소속으로, 사진은 26신입사원_이름.jpg', () => {
-  const g = load(); g.post({ action: 'saveRoster', pin: '13572468', rows: [{ name: '홍길동', pin4: '0567', dept: 'R&D' }, { name: '김철수', pin4: '9876' }] });
+test('모바일사원증: 작성한 신청서 + jpg 사진 필수, 이름 맞춰 저장, 다시 내면 이전 파일 휴지통', () => {
+  const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
+  const form = n => ({ name: n, mime: 'x', b64: Buffer.from(n).toString('base64') });
   const jpg = { name: 'IMG_01.JPEG', mime: 'image/jpeg', b64: 'aGk=' };
-  const base = { action: 'idcard', token: t, engName: 'Hong Gil Dong', phone: '010 1234 0567', agree: true };
-  assert.strictEqual(g.post(Object.assign({}, base, { engName: '홍길동', photo: jpg })).error, 'need_eng');
-  assert.strictEqual(g.post(Object.assign({}, base, { phone: '1234', photo: jpg })).error, 'need_phone');
-  assert.strictEqual(g.post(Object.assign({}, base)).error, 'need_photo');
-  assert.strictEqual(g.post(Object.assign({}, base, { agree: false, photo: jpg })).error, 'need_agree');
-  assert.strictEqual(g.post(Object.assign({}, base, { photo: { name: 'a.png', mime: 'image/png', b64: 'aGk=' } })).error, 'need_jpg');
-  assert.ok(Object.values(g.files).every(f => f.trashed), '실패한 사진은 휴지통');
-  const r = g.post(Object.assign({}, base, { rank: '사원A', photo: jpg }));
+  assert.strictEqual(g.post({ action: 'idcard', token: t, photo: jpg }).error, 'need_idform');
+  assert.strictEqual(g.post({ action: 'idcard', token: t, idform: form('a.docx') }).error, 'need_photo');
+  assert.strictEqual(g.post({ action: 'idcard', token: t, idform: form('a.docx'), photo: { name: 'a.png', mime: 'image/png', b64: 'aGk=' } }).error, 'need_jpg');
+  assert.ok(Object.values(g.files).every(f => f.trashed), '실패한 파일은 휴지통');
+  const r = g.post({ action: 'idcard', token: t, idform: form('신청서.docx'), photo: jpg });
   assert.ok(r.ok, JSON.stringify(r));
-  assert.strictEqual(r.me.rank, '주임연구원'); assert.strictEqual(r.me.phone, '010-1234-0567'); assert.strictEqual(r.me.photoName, '26신입사원_홍길동.jpg');
-  assert.strictEqual(r.me.attend, '', '사전제출과 따로 저장');
-  // 사진 없이 고치면 기존 사진 유지, 사전제출 해도 사원증 값 유지
-  assert.strictEqual(g.post(Object.assign({}, base, { engName: 'HONG GILDONG' })).me.engName, 'HONG GILDONG');
-  g.post({ action: 'submit', token: t, attend: 'N', reason: 'x', absence: { name: 's.pdf', mime: 'x', b64: 'aGk=' } });
+  assert.strictEqual(r.me.idformName, '28기_사원증신청서_홍길동.docx'); assert.strictEqual(r.me.photoName, '26신입사원_홍길동.jpg'); assert.strictEqual(r.me.attend, '', '사전제출과 따로');
+  const r2 = g.post({ action: 'idcard', token: t, idform: form('신청서.pdf') });
+  assert.strictEqual(r2.me.idformName, '28기_사원증신청서_홍길동.pdf'); assert.strictEqual(r2.me.photoName, '26신입사원_홍길동.jpg');
+  assert.strictEqual(Object.values(g.files).filter(f => !f.trashed).length, 2);
+  g.post({ action: 'submit', token: t, attend: 'N', reason: 'x', absence: form('s.pdf') });
   const L = g.post({ action: 'list', pin: '13572468' }).rows.find(x => x.name === '홍길동');
-  assert.strictEqual(L.engName, 'HONG GILDONG'); assert.strictEqual(L.photoName, '26신입사원_홍길동.jpg'); assert.ok(L.photoUrl.startsWith('https://drive/')); assert.ok(L.idAt);
-  // 소속 없으면 고른 직급, 안 고르면 거부
-  const k = g.post({ action: 'login', name: '김철수', pin: '9876' }).token;
-  assert.strictEqual(g.post({ action: 'idcard', token: k, engName: 'Kim', phone: '01098769876', agree: true, photo: jpg }).error, 'need_rank');
-  assert.strictEqual(g.post({ action: 'idcard', token: k, engName: 'Kim', phone: '01098769876', agree: true, rank: '사원A', photo: jpg }).me.rank, '사원A');
+  assert.ok(L.idformUrl.startsWith('https://drive/') && L.photoUrl.startsWith('https://drive/') && L.idAt);
+  assert.strictEqual(g.sheets['회신'].data[0][16], '신청서ID');
 });
-test('모바일사원증 사진 직접 업로드: jpg만 주소 발급, 이름 확인', () => {
+test('모바일사원증 직접 업로드: 사진은 jpg만 주소 발급', () => {
   const g = ready();
   const t = g.post({ action: 'login', name: '홍길동', pin: '0567' }).token;
   assert.strictEqual(g.post({ action: 'uploadUrl', token: t, key: 'photo', name: 'a.heic', size: 10 }).error, 'need_jpg');
-  assert.ok(g.post({ action: 'uploadUrl', token: t, key: 'photo', name: 'a.jpg', size: 10 }).ok);
-  assert.ok(g.fetches[0].o.payload.includes('26신입사원_홍길동.jpg'));
-  const id = g.directUpload('26신입사원_홍길동.jpg');
-  const r = g.post({ action: 'idcard', token: t, engName: 'Hong', phone: '010-1111-0567', rank: '사원A', agree: true, photo: { id, name: 'a.jpg' } });
-  assert.ok(r.ok, JSON.stringify(r)); assert.strictEqual(r.me.photoName, '26신입사원_홍길동.jpg');
+  assert.ok(g.post({ action: 'uploadUrl', token: t, key: 'idform', name: 'a.hwp', size: 10 }).ok);
+  const a = g.directUpload('28기_사원증신청서_홍길동.hwp'), b = g.directUpload('26신입사원_홍길동.jpg');
+  const r = g.post({ action: 'idcard', token: t, idform: { id: a, name: 'a.hwp' }, photo: { id: b, name: 'p.jpg' } });
+  assert.ok(r.ok, JSON.stringify(r));
+});
+test('예전 머리글이 있으면 새 머리글로 고침', () => {
+  const g = ready();
+  g.post({ action: 'list', pin: '13572468' });
+  g.sheets['회신'].data[0][16] = '영문이름';
+  g.post({ action: 'list', pin: '13572468' });
+  assert.strictEqual(g.sheets['회신'].data[0][16], '신청서ID');
 });
