@@ -276,7 +276,7 @@ function setup(){
   const p = PropertiesService.getScriptProperties();
   if(!p.getProperty('SHEET_ID')) p.setProperty('SHEET_ID', SpreadsheetApp.create('OVS28기 회신 저장소').getId());
   if(!p.getProperty('FOLDER_ID')) p.setProperty('FOLDER_ID', DriveApp.createFolder('OVS28기 자기소개 파일').getId());
-  if(!/^\d{8,}$/.test(p.getProperty('ADMIN_PIN') || '')) p.setProperty('ADMIN_PIN', String(Math.floor(10000000 + Math.random() * 90000000)));
+  if(String(p.getProperty('ADMIN_PIN') || '').length < 8) p.setProperty('ADMIN_PIN', String(Math.floor(10000000 + Math.random() * 90000000)));
   Object.keys(TABS).forEach(sheet_);
   console.log('관리자 PIN: ' + p.getProperty('ADMIN_PIN') + ' / 시트: ' + book_().getUrl());
 }

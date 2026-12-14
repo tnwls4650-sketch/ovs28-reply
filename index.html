@@ -351,7 +351,7 @@ const ERR = {
   need_absence: '불참사유서 파일을 올려 주세요.', need_lodge: '숙소 지원이 필요한지 골라 주세요.', need_lodge_days: '숙소가 필요한 날짜를 하나 이상 골라 주세요.',
   need_home: '거주지를 검색해서 골라 주세요.', need_file: '자기소개 파일을 올려 주세요.',
   too_big: '파일이 너무 커서 서버가 받을 수 없어요(35MB 초과). 용량을 줄이거나 문의로 알려 주세요.', empty_file: '빈 파일이에요. 다시 골라 주세요.',
-  pin: '관리자 번호가 맞지 않아요.', roster: '명단에 빈 칸·중복 이름·4자리가 아닌 번호가 있어요.',
+  pin: '관리자 비밀번호가 맞지 않아요.', roster: '명단에 빈 칸·중복 이름·4자리가 아닌 번호가 있어요.',
   network: '연결이 불안정해요. 잠시 후 다시 시도해 주세요.',
   busy: '지금 접속이 몰려 있어요. 잠시 후 다시 눌러 주세요.',
   admin_locked: '관리자 번호를 여러 번 틀려서 30분 동안 잠겼어요.'
@@ -714,7 +714,7 @@ const A = { pin: sessionStorage.getItem('ovs28-admin'), data: null, tab: 'status
 function adminLogin(msg){
   app.innerHTML = `<div class="admin">${band()}<div class="login" style="min-height:auto"><div class="box" style="margin-top:40px"><form class="card" id="af">
     <h2 class="h" style="margin:0 0 16px;font-size:20px">관리자 번호</h2>
-    <div class="fg"><input id="ap" type="password" inputmode="numeric" maxlength="8" placeholder="관리자 PIN" autocomplete="off"></div>
+    <div class="fg"><input id="ap" type="password" maxlength="40" placeholder="관리자 비밀번호" autocomplete="off"></div>
     <div class="err" id="ae">${esc(msg || '')}</div><button class="btn gold big" style="margin-top:10px">들어가기</button>
     ${PRACTICE ? '<div class="tiny">연습 모드 PIN: 0000</div>' : ''}</form></div></div></div>`;
   $('#ap').focus();
