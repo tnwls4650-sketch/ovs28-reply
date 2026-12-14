@@ -307,8 +307,6 @@ button.place{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100
 .stat small{display:block;font-size:12px;color:var(--muted);font-weight:700}
 .stat b{font:600 26px var(--geo)}
 .stat b i{font-style:normal;font-size:15px;color:var(--muted)}
-.pending{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.pending span{font-size:12.5px;font-weight:700;background:var(--warn-soft);color:var(--warn);border-radius:999px;padding:3px 10px}
 .tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .tbl th{text-align:left;font-size:12px;color:var(--muted);font-weight:800;padding:10px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
 .tbl td{padding:12px 8px;border-bottom:1px solid var(--line2);vertical-align:top}
@@ -322,7 +320,10 @@ button.place{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100
 .subtabs{display:flex;gap:6px;flex-wrap:wrap}
 .subtabs button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font-weight:700;color:var(--muted)}
 .subtabs button.on{border-color:var(--gold);background:var(--gold-soft);color:var(--ink)}
-.seg{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.filters{display:flex;flex-direction:column;gap:10px;margin:0 0 16px}
+.frow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.flabel{font-size:13.5px;font-weight:800;color:var(--muted);min-width:64px}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin:0}
 .seg button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 16px;font:700 14.5px var(--title, inherit);color:var(--ink);cursor:pointer}
 .seg button small{font-weight:600;color:var(--muted);margin-left:6px}
 .seg button.on{background:var(--gold-soft);border-color:#f1dcae;color:var(--amber)}
@@ -926,7 +927,7 @@ function viewAsk(v){
 }
 
 /* ═════════════ 관리자 ═════════════ */
-const A = { pin: sessionStorage.getItem('ovs28-admin'), data: null, tab: 'status', geo: '', dept: '' };
+const A = { pin: sessionStorage.getItem('ovs28-admin'), data: null, tab: 'status', geo: '', dept: '', done: '' };
 const deptTag = d => d ? `<span class="dept">${esc(d)}</span>` : '<span class="dept none">미지정</span>';
 // 소속 순서(R&D → 일반관리 → ENG → 미지정)로 정렬, 같은 소속 안은 명단 순서 유지
 const deptSort = rows => rows.map((r, k) => [r, k]).sort((a, b) => { const o = d => d ? core.DEPTS.indexOf(d) : 9; return o(a[0].dept) - o(b[0].dept) || a[1] - b[1]; }).map(x => x[0]);
@@ -954,9 +955,8 @@ const coordKey = h => [h.sido, h.sigungu, h.dong].join(' ');
 const near = (h, team) => { const c = h && A.data.coords[coordKey(h)]; return c ? core.rankOffices(c, OF[team]).slice(0, 3) : null; };
 function adminRender(){
   const D = A.data, rows = D.rows;
-  const sub = rows.filter(r => r.attend), yes = rows.filter(r => r.attend === 'Y'), part = rows.filter(r => r.attend === 'P'), no = rows.filter(r => r.attend === 'N');
-  const pend = rows.filter(r => !r.attend), idPend = rows.filter(r => !idDone(r));
-  const tabs = [['status','제출 현황'],['roster','명단'],['config','안내 설정']];
+  const sub = rows.filter(isDone), yes = rows.filter(r => r.attend === 'Y'), part = rows.filter(r => r.attend === 'P'), no = rows.filter(r => r.attend === 'N');
+  const tabs = [['status','제출 현황'],['roster','명단']];
   app.innerHTML = `<div class="admin">${band(`<div class="who">${D.sheetUrl ? `<a class="ghost" href="${esc(D.sheetUrl)}" target="_blank" rel="noopener" style="text-decoration:none">시트 열기</a>` : ''}<button class="ghost" id="lo">나가기</button></div>`)}
   <div class="shell" style="grid-template-columns:1fr"><main>
     <div class="stats">
@@ -966,15 +966,13 @@ function adminRender(){
       <div class="stat"><small>전체 불참</small><b>${no.length}<i>명</i></b></div>
       <div class="stat"><small>제출 마감</small><b style="font-size:20px">${esc(fmtDate(D.config.deadline || SC.deadline))} <i>${dLabel(dDay(D.config.deadline || SC.deadline))}</i></b></div>
     </div>
-    ${pend.length ? `<div class="card" style="padding:16px 18px"><b>아직 안 낸 사람 ${pend.length}명</b><div class="pending">${pend.map(r => `<span>${esc(r.name)}</span>`).join('')}</div></div>` : ''}
-    ${idPend.length ? `<div class="card" style="padding:16px 18px"><b>사원증 신청서 미제출 ${idPend.length}명</b><div class="pending">${idPend.map(r => `<span>${esc(r.name)}</span>`).join('')}</div></div>` : ''}
     <div class="subtabs">${tabs.map(t => `<button data-at="${t[0]}" class="${A.tab === t[0] ? 'on' : ''}">${t[1]}</button>`).join('')}</div>
     <div id="av"></div>
   </main></div></div>`;
   $('#lo').onclick = () => { sessionStorage.removeItem('ovs28-admin'); A.pin = null; adminLogin(); };
   app.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { A.tab = b.dataset.at; adminRender(); });
   const v = $('#av');
-  if(A.tab === 'status') adminStatus(v); else if(A.tab === 'roster') adminRoster(v); else adminConfig(v);
+  if(A.tab === 'roster') adminRoster(v); else adminStatus(v);
 }
 function placeOptions(cur){
   const opts = [['', '미정']].concat(OF.team1.map(o => ['1팀 · ' + o.name, '1팀 · ' + o.name]), OF.team2.map(o => ['2팀 · ' + o.name, '2팀 · ' + o.name]));
@@ -987,6 +985,7 @@ function nearHtml(h, team){
   if(!n) return `<span style="color:var(--muted)">${A.geo ? '좌표 찾는 중…' : '좌표 없음'}</span>`;
   return `<div class="near">${n.map(x => `<span>${esc(x.name)} <em>${x.km}km</em></span>`).join('')}</div>`;
 }
+const isDone = r => !!(r && r.attend) && idDone(r);   // 사전제출 + 모바일사원증까지 내야 '제출 완료'
 function attendPill(r){ return r.attend ? `<span class="pill ${r.attend.toLowerCase()}">${ATT[r.attend] || esc(r.attend)}</span>` : '<span class="pill none">미제출</span>'; }
 function linkOf(name, url){ return name ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(name)}</a>` : '<span style="color:var(--muted)">–</span>'; }
 function fileLink(r){ return linkOf(r.fileName, r.fileUrl); }
@@ -1001,8 +1000,11 @@ function adminStatus(v){
   if(all.some(r => !r.dept)) groups.push(['-', '미지정']);
   if(!groups.some(g => g[0] === A.dept)) A.dept = '';
   const inG = (r, g) => g === '' || (g === '-' ? !r.dept : r.dept === g);
-  const rows = all.filter(r => inG(r, A.dept));
-  const segHtml = `<div class="seg" role="tablist" aria-label="소속">${groups.map(([g, label]) => { const m = all.filter(r => inG(r, g)); return `<button type="button" data-dept="${esc(g)}" class="${g === A.dept ? 'on' : ''}">${esc(label)}<small>제출 ${m.filter(r => r.attend).length}/${m.length}</small></button>`; }).join('')}</div>`;
+  const inD = (r, d) => !d || (d === 'done' ? isDone(r) : !isDone(r));
+  const rows = all.filter(r => inG(r, A.dept) && inD(r, A.done));
+  const ga = all.filter(r => inG(r, A.dept));
+  const segHtml = `<div class="filters"><div class="frow"><span class="flabel">소속</span><div class="seg" role="tablist" aria-label="소속">${groups.map(([g, label]) => { const m = all.filter(r => inG(r, g)); return `<button type="button" data-dept="${esc(g)}" class="${g === A.dept ? 'on' : ''}">${esc(label)}<small>제출 ${m.filter(isDone).length}/${m.length}</small></button>`; }).join('')}</div></div>
+    <div class="frow"><span class="flabel">제출 여부</span><div class="seg" role="tablist" aria-label="제출 여부">${[['', '전체'], ['done', '제출 완료'], ['not', '미제출']].map(([d, label]) => `<button type="button" data-done="${d}" class="${d === (A.done || '') ? 'on' : ''}">${label}<small>${ga.filter(r => inD(r, d)).length}명</small></button>`).join('')}</div></div></div>`;
   v.innerHTML = `<section class="card"><div class="tools"><div><h2 class="h" style="margin:0;font-size:19px">제출 현황 · 영업소 배치</h2><div style="font-size:12.5px;color:var(--muted)">가까운 곳은 거주 동 중심에서 영업소까지 <b>직선거리</b>예요. 배치는 고르는 즉시 저장돼요.${A.geo ? ' · ' + esc(A.geo) : ''}</div></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="rf">새로고침</button><button class="btn gold" id="csv">엑셀(CSV) 받기</button></div></div>
     ${segHtml}
@@ -1010,16 +1012,18 @@ function adminStatus(v){
     ${rows.map((r, i) => `<tr><td><b>${esc(r.name)}</b></td><td>${deptTag(r.dept)}</td><td>${attendPill(r)}${r.reason ? `<div style="font-size:12px;color:var(--muted);margin-top:4px;max-width:160px">${esc(r.reason)}</div>` : ''}</td>
       <td>${esc(homeText(r.home)) || '–'}</td><td style="font-size:12.5px">${esc(lodgeText(r)) || '–'}</td><td>${fileLink(r)}</td><td>${absLink(r)}</td><td>${idCell(r)}</td><td>${nearHtml(r.home, 'team1')}</td><td>${nearHtml(r.home, 'team2')}</td>
       <td><select data-pl="${i}" aria-label="${esc(r.name)} 배치">${placeOptions(r.placement)}</select></td><td style="font-size:12px;color:var(--muted);white-space:nowrap">${esc(r.submittedAt) || '–'}</td></tr>`).join('')}
+    ${rows.length ? '' : '<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:28px">해당하는 사람이 없어요</td></tr>'}
     </tbody></table></div>
     <div class="mcards">${rows.map((r, i) => `<div class="mcard"><div class="top"><b>${esc(r.name)}</b> ${deptTag(r.dept)}${attendPill(r)}</div>
       ${r.reason ? `<div style="color:var(--muted)">사유: ${esc(r.reason)}</div>` : ''}
       <div>📍 ${esc(homeText(r.home)) || '–'}</div>${r.lodge ? `<div>🛏️ 숙소 ${esc(lodgeText(r))}</div>` : ''}<div>📎 ${fileLink(r)}</div>${r.absenceName ? `<div>📝 ${absLink(r)}</div>` : ''}<div>🪪 ${idCell(r)}</div>
       ${r.home ? `<div class="grid2" style="gap:8px"><div><small style="color:var(--muted);font-weight:700">1팀</small>${nearHtml(r.home, 'team1')}</div><div><small style="color:var(--muted);font-weight:700">2팀</small>${nearHtml(r.home, 'team2')}</div></div>` : ''}
-      <select data-pl="${i}" aria-label="${esc(r.name)} 배치">${placeOptions(r.placement)}</select></div>`).join('')}</div>
+      <select data-pl="${i}" aria-label="${esc(r.name)} 배치">${placeOptions(r.placement)}</select></div>`).join('') || '<div style="text-align:center;color:var(--muted);padding:20px">해당하는 사람이 없어요</div>'}</div>
   </section>`;
   $('#rf').onclick = adminLoad;
   $('#csv').onclick = csv;
   v.querySelectorAll('[data-dept]').forEach(b => b.onclick = () => { A.dept = b.dataset.dept; adminStatus(v); });
+  v.querySelectorAll('[data-done]').forEach(b => b.onclick = () => { A.done = b.dataset.done; adminStatus(v); });
   v.querySelectorAll('[data-pl]').forEach(s => s.onchange = async () => {
     const r = rows[+s.dataset.pl], val = s.value;
     const res = await api('setPlacement', { pin: A.pin, name: r.name, placement: val });
@@ -1089,21 +1093,6 @@ function adminRoster(v){
     A.data = r; toast(rep ? `명단을 ${parsed.rows.length}명으로 새로 저장했어요` : `추가 ${c.add}명 · 수정 ${c.up}명 저장했어요 (전체 ${r.rows.length}명)`); A.tab = 'status'; adminRender(); fillCoords();
   };
 }
-function adminConfig(v){
-  const C = A.data.config;
-  const F = [['deadline','제출 마감일','date',''],['kakaoUrl','단체 카톡방 링크','url','https://open.kakao.com/o/...'],['notice','맨 위 공지 (비우면 숨김)','text','예: 준비물이 바뀌었어요']];
-  v.innerHTML = `<section class="card"><h2>안내 설정</h2><p class="sub">대상자 화면에 바로 보여요.</p><form class="form" id="cf" style="gap:16px">
-    <div class="grid2">${F.map(f => `<div class="fg"><label for="c-${f[0]}">${f[1]}</label><input id="c-${f[0]}" type="${f[2]}" value="${esc(C[f[0]] || '')}" placeholder="${esc(f[3])}"></div>`).join('')}</div>
-    <div style="display:flex;gap:12px;align-items:center"><button class="btn gold">저장</button><span class="saved" id="cs"></span></div></form></section>`;
-  $('#cf').onsubmit = async e => {
-    e.preventDefault();
-    const body = { pin: A.pin }; F.forEach(f => { body[f[0]] = $('#c-' + f[0]).value.trim(); });
-    const r = await api('setConfig', body);
-    if(!r.ok){ $('#cs').textContent = errText(r.error); return; }
-    A.data.config = r.config; $('#cs').textContent = '저장했어요'; toast('안내 설정을 저장했어요');
-  };
-}
-
 /* ───────── 시작 ───────── */
 (async () => {
   if(ADMIN){ document.title = 'OVS 28기 사전제출 관리'; if(A.pin) adminLoad(); else adminLogin(); return; }
