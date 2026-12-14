@@ -582,6 +582,7 @@ function viewInfo(v){
       <div class="places">${places()}</div></section>
   </div>`;
   v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = +b.dataset.day; viewInfo(v); });
+  v.querySelectorAll('[data-map]').forEach(a => a.onclick = e => { e.preventDefault(); openNaverMap(a.dataset.map); });
 }
 function ttGrid(){
   const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
@@ -616,10 +617,17 @@ function dayList(i){
   return `<div class="dayhead"><b>${esc(d.d)}(${esc(d.w)}) · ${esc(d.p)}</b></div>` +
     list.map(b => `<div class="row"><time>${esc(b.s)}</time><div class="blk ${b.type}"><b>${esc(b.t)}</b></div></div>`).join('');
 }
+// 교육 장소: 누르면 네이버 지도 팝업 창 (네이버는 페이지 안 삽입을 막아서 별도 창)
+const naverMap = q => 'https://map.naver.com/p/search/' + encodeURIComponent(q);
+function openNaverMap(q){
+  const w = Math.min(960, screen.availWidth - 40), h = Math.min(760, screen.availHeight - 60);
+  const pop = window.open(naverMap(q), 'naverMap', `popup=yes,width=${w},height=${h},left=${Math.round((screen.availWidth - w) / 2)},top=${Math.round((screen.availHeight - h) / 2)}`);
+  if(pop) pop.focus(); else location.href = naverMap(q);
+}
 function places(){
   return SC.places.map(p => {
     const inner = `<span class="tag">${esc(p.d)}</span><b>${esc(p.name)}</b>${p.where ? `<p>${esc(p.where)}</p>` : ''}`;
-    return p.q ? `<a class="place" href="https://map.naver.com/p/search/${encodeURIComponent(p.q)}" target="_blank" rel="noopener">${inner}<span class="go">네이버 지도에서 보기 ↗</span></a>` : `<div class="place">${inner}</div>`;
+    return p.q ? `<a class="place" href="${naverMap(p.q)}" target="_blank" rel="noopener" data-map="${esc(p.q)}" title="${esc(p.name)} 지도 열기">${inner}</a>` : `<div class="place">${inner}</div>`;
   }).join('');
 }
 
