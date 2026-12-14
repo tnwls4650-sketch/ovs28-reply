@@ -582,7 +582,7 @@ function viewInfo(v){
       <div class="places">${places()}</div></section>
   </div>`;
   v.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { S.day = +b.dataset.day; viewInfo(v); });
-  v.querySelectorAll('[data-map]').forEach(a => a.onclick = e => { e.preventDefault(); openNaverMap(a.dataset.map); });
+  v.querySelectorAll('[data-map]').forEach(b => b.onclick = () => openMap(SC.places[+b.dataset.map]));
 }
 function ttGrid(){
   const toMin = s => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
@@ -617,18 +617,25 @@ function dayList(i){
   return `<div class="dayhead"><b>${esc(d.d)}(${esc(d.w)}) · ${esc(d.p)}</b></div>` +
     list.map(b => `<div class="row"><time>${esc(b.s)}</time><div class="blk ${b.type}"><b>${esc(b.t)}</b></div></div>`).join('');
 }
-// 교육 장소: 누르면 네이버 지도 팝업 창 (네이버는 페이지 안 삽입을 막아서 별도 창)
-const naverMap = q => 'https://map.naver.com/p/search/' + encodeURIComponent(q);
-function openNaverMap(q){
-  const w = Math.min(960, screen.availWidth - 40), h = Math.min(760, screen.availHeight - 60);
-  const pop = window.open(naverMap(q), 'naverMap', `popup=yes,width=${w},height=${h},left=${Math.round((screen.availWidth - w) / 2)},top=${Math.round((screen.availHeight - h) / 2)}`);
-  if(pop) pop.focus(); else location.href = naverMap(q);
-}
 function places(){
-  return SC.places.map(p => {
+  return SC.places.map((p, i) => {
     const inner = `<span class="tag">${esc(p.d)}</span><b>${esc(p.name)}</b>${p.where ? `<p>${esc(p.where)}</p>` : ''}`;
-    return p.q ? `<a class="place" href="${naverMap(p.q)}" target="_blank" rel="noopener" data-map="${esc(p.q)}" title="${esc(p.name)} 지도 열기">${inner}</a>` : `<div class="place">${inner}</div>`;
+    return p.q ? `<button type="button" class="place" data-map="${i}" title="${esc(p.name)} 지도 열기">${inner}</button>` : `<div class="place">${inner}</div>`;
   }).join('');
+}
+
+function openMap(p){
+  const m = document.createElement('div');
+  m.className = 'modal';
+  m.innerHTML = `<div class="sheet map" role="dialog" aria-modal="true" aria-label="${esc(p.name)} 지도"><header><b>${esc(p.name)}</b><button class="x" aria-label="닫기">×</button></header>
+    <iframe src="https://maps.google.com/maps?hl=ko&z=16&output=embed&q=${encodeURIComponent(p.q)}" title="${esc(p.name)} 지도" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    <div class="mapaddr">📍 ${esc(p.where || p.q)}</div></div>`;
+  document.body.appendChild(m);
+  const close = () => { m.remove(); document.removeEventListener('keydown', esc_); };
+  const esc_ = e => { if(e.key === 'Escape') close(); };
+  document.addEventListener('keydown', esc_);
+  m.querySelector('.x').onclick = close;
+  m.onclick = e => { if(e.target === m) close(); };
 }
 
 /* 사전제출: 위 단계 버튼으로 하나씩 작성 → 마지막 "제출" 화면에서 한 번에 제출 (모바일사원증 신청서 포함) */
